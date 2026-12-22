@@ -1,0 +1,54 @@
+import { createRouter, createWebHistory } from 'vue-router'
+
+// 三端共用一套工程，按角色进入各自路由分支
+const routes = [
+  {
+    path: '/login',
+    name: 'Login',
+    component: () => import('@/views/login/index.vue'),
+    meta: { title: '登录' }
+  },
+  {
+    path: '/sender',
+    name: 'SenderHome',
+    component: () => import('@/views/sender/home.vue'),
+    meta: { title: '寄件人端', role: 'USER' }
+  },
+  {
+    path: '/rider',
+    name: 'RiderHome',
+    component: () => import('@/views/rider/home.vue'),
+    meta: { title: '骑手端', role: 'RIDER' }
+  },
+  {
+    path: '/admin',
+    name: 'AdminHome',
+    component: () => import('@/views/admin/home.vue'),
+    meta: { title: '管理后台', role: 'ADMIN' }
+  },
+  { path: '/', redirect: '/login' },
+  { path: '/:pathMatch(.*)*', redirect: '/login' }
+]
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes
+})
+
+// 登录与角色守卫：未登录回登录页，角色不匹配回自己的首页
+router.beforeEach((to) => {
+  document.title = to.meta.title ? `${to.meta.title} - 同城速送` : '同城速送平台'
+  if (to.path === '/login') return true
+
+  const token = localStorage.getItem('token')
+  const role = localStorage.getItem('role')
+  if (!token) return '/login'
+
+  const homeOf = { USER: '/sender', RIDER: '/rider', ADMIN: '/admin' }
+  if (to.meta.role && to.meta.role !== role) {
+    return homeOf[role] || '/login'
+  }
+  return true
+})
+
+export default router
