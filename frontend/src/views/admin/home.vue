@@ -5,7 +5,7 @@
     </el-page-header>
     <el-card class="placeholder-card">
       <h2>平台管理后台</h2>
-      <el-alert type="success" :closable="false" title="脚手架已就绪，业务模块将在下一批实现" />
+      <el-alert type="success" :closable="false" title="订单监控、计价规则与统计报表已开放；骑手审核与账号管理由寄件侧模块接入后开放" />
       <el-row :gutter="16" class="module-list">
         <el-col :span="8" v-for="m in modules" :key="m.name">
           <el-card

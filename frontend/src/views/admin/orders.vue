@@ -40,7 +40,7 @@
         <el-table-column prop="senderPhone" label="寄件人手机号" width="140" />
         <el-table-column label="骑手" width="140">
           <template #default="{ row }">
-            {{ row.riderName || (row.riderId ? `骑手 ${row.riderId}` : '未接单') }}
+            {{ row.riderName || (row.riderId ? `骑手 ${row.riderId}` : '待接单') }}
           </template>
         </el-table-column>
         <el-table-column label="状态" width="100">
@@ -83,7 +83,7 @@
             <el-descriptions-item label="订单号">{{ detail.orderNo }}</el-descriptions-item>
             <el-descriptions-item label="订单状态">{{ statusLabel(detail.status) }}</el-descriptions-item>
             <el-descriptions-item label="寄件人手机号">{{ detail.senderPhone }}</el-descriptions-item>
-            <el-descriptions-item label="骑手">{{ detail.riderName || '未接单' }}</el-descriptions-item>
+            <el-descriptions-item label="骑手">{{ detail.riderName || '待接单' }}</el-descriptions-item>
             <el-descriptions-item label="支付状态">
               {{ payLabel(detail.payStatus) }}
             </el-descriptions-item>

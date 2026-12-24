@@ -43,7 +43,7 @@ public interface DeliveryOrderMapper {
     List<DeliveryOrder> selectByRider(@Param("riderId") Long riderId, @Param("status") String status,
                                       @Param("offset") int offset, @Param("size") int size);
 
-    /** 骑手在指定时间区间内签收的订单数，用于首页"今日已完成" */
+    /** 骑手在指定时间区间内签收的订单数，用于首页"今日已签收" */
     long countSignedBetween(@Param("riderId") Long riderId, @Param("startTime") LocalDateTime startTime,
                             @Param("endTime") LocalDateTime endTime);
 

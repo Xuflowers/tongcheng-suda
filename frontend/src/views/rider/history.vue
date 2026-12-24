@@ -12,7 +12,7 @@
       <el-alert
         type="info"
         :closable="false"
-        title="已取消与已关闭订单在骑手接单前终结，不归属任何骑手，因此不在历史订单中展示"
+        title="已取消与已关闭订单在骑手抢单前终结，不归属任何骑手，因此不在历史订单中展示"
         class="toolbar-alert"
       />
 
