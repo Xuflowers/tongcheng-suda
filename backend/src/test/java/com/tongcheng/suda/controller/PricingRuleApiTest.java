@@ -28,13 +28,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         + "night_fee = 3.00 WHERE id = 1")
 class PricingRuleApiTest {
 
+    private static final String ADMIN_ID = "1";
+
     @Autowired
     private MockMvc mockMvc;
 
     @Test
     @DisplayName("平台管理员可以读到建表脚本预置的计价规则")
     void adminCanReadPricingRule() throws Exception {
-        mockMvc.perform(get("/admin/pricing"))
+        mockMvc.perform(get("/admin/pricing").header("X-User-Id", ADMIN_ID))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.baseFee").value(6.00))
@@ -63,20 +65,34 @@ class PricingRuleApiTest {
                 }
                 """;
 
-        mockMvc.perform(put("/admin/pricing").contentType(APPLICATION_JSON).content(body))
+        mockMvc.perform(put("/admin/pricing").header("X-User-Id", ADMIN_ID)
+                        .contentType(APPLICATION_JSON).content(body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.baseFee").value(8.50))
                 .andExpect(jsonPath("$.data.nightStart").value("23:00"))
                 .andExpect(jsonPath("$.data.nightEnd").value("05:30"));
 
-        mockMvc.perform(get("/admin/pricing"))
+        mockMvc.perform(get("/admin/pricing").header("X-User-Id", ADMIN_ID))
                 .andExpect(jsonPath("$.data.baseFee").value(8.50))
                 .andExpect(jsonPath("$.data.baseDistance").value(4.00))
                 .andExpect(jsonPath("$.data.perKmFee").value(2.50))
                 .andExpect(jsonPath("$.data.freeWeight").value(6.00))
                 .andExpect(jsonPath("$.data.perKgFee").value(1.50))
                 .andExpect(jsonPath("$.data.nightFee").value(4.00));
+    }
+
+    @Test
+    @DisplayName("未登录不能读取或修改计价规则")
+    void anonymousCannotTouchPricingRule() throws Exception {
+        mockMvc.perform(get("/admin/pricing"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(401));
+
+        mockMvc.perform(put("/admin/pricing").contentType(APPLICATION_JSON)
+                        .content("{\"baseFee\":8.5,\"baseDistance\":4,\"perKmFee\":2.5,\"freeWeight\":6,"
+                                + "\"perKgFee\":1.5,\"nightStart\":\"23:00\",\"nightEnd\":\"05:30\",\"nightFee\":4}"))
+                .andExpect(jsonPath("$.code").value(401));
     }
 
     @ParameterizedTest(name = "非法计价参数被拒绝：{0}")
@@ -90,11 +106,12 @@ class PricingRuleApiTest {
     })
     @DisplayName("平台管理员提交非法计价参数时被拒绝，且原有规则不变")
     void invalidPricingRuleIsRejected(String body) throws Exception {
-        mockMvc.perform(put("/admin/pricing").contentType(APPLICATION_JSON).content(body))
+        mockMvc.perform(put("/admin/pricing").header("X-User-Id", ADMIN_ID)
+                        .contentType(APPLICATION_JSON).content(body))
                 .andExpect(jsonPath("$.code").value(400))
                 .andExpect(jsonPath("$.message").isNotEmpty());
 
-        mockMvc.perform(get("/admin/pricing"))
+        mockMvc.perform(get("/admin/pricing").header("X-User-Id", ADMIN_ID))
                 .andExpect(jsonPath("$.data.baseFee").value(6.00))
                 .andExpect(jsonPath("$.data.baseDistance").value(3.00));
     }
