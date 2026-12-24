@@ -4,14 +4,19 @@ import com.tongcheng.suda.common.BusinessException;
 import com.tongcheng.suda.common.Result;
 import com.tongcheng.suda.dto.OrderSummary;
 import com.tongcheng.suda.dto.PageResult;
+import com.tongcheng.suda.dto.SignRequest;
 import com.tongcheng.suda.service.RiderOrderService;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * 骑手侧订单接口：抢单大厅与抢单。
@@ -41,6 +46,26 @@ public class RiderOrderController {
     public Result<OrderSummary> accept(@RequestHeader(value = "X-User-Id", required = false) Long userId,
                                        @PathVariable("id") Long orderId) {
         return Result.success(riderOrderService.accept(orderId, requireLogin(userId)));
+    }
+
+    @GetMapping
+    public Result<List<OrderSummary>> myOrders(
+            @RequestHeader(value = "X-User-Id", required = false) Long userId,
+            @RequestParam(required = false) String status) {
+        return Result.success(riderOrderService.myOrders(requireLogin(userId), status));
+    }
+
+    @PostMapping("/{id}/pickup")
+    public Result<OrderSummary> pickUp(@RequestHeader(value = "X-User-Id", required = false) Long userId,
+                                       @PathVariable("id") Long orderId) {
+        return Result.success(riderOrderService.pickUp(orderId, requireLogin(userId)));
+    }
+
+    @PostMapping("/{id}/sign")
+    public Result<OrderSummary> sign(@RequestHeader(value = "X-User-Id", required = false) Long userId,
+                                     @PathVariable("id") Long orderId,
+                                     @Valid @RequestBody SignRequest request) {
+        return Result.success(riderOrderService.sign(orderId, requireLogin(userId), request.getSignCode()));
     }
 
     private Long requireLogin(Long userId) {

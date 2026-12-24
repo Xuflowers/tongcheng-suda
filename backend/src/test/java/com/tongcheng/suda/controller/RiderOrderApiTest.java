@@ -103,4 +103,72 @@ class RiderOrderApiTest {
         mockMvc.perform(get("/rider/orders/pool").header("X-User-Id", "9002"))
                 .andExpect(jsonPath("$.code").value(403));
     }
+
+    @Test
+    @DisplayName("骑手确认取件后订单进入配送中并记录取件时间")
+    void riderCanPickUpAcceptedOrder() throws Exception {
+        mockMvc.perform(post("/rider/orders/9103/pickup").header("X-User-Id", RIDER_ID))
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.status").value("DELIVERING"));
+
+        assertEquals("DELIVERING", jdbcTemplate.queryForObject(
+                "SELECT status FROM delivery_order WHERE id = 9103", String.class));
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM delivery_order WHERE id = 9103 AND pickup_time IS NOT NULL", Integer.class));
+    }
+
+    @Test
+    @DisplayName("非本单骑手不能取件")
+    void otherRiderCannotPickUp() throws Exception {
+        mockMvc.perform(post("/rider/orders/9103/pickup").header("X-User-Id", "9005"))
+                .andExpect(jsonPath("$.code").value(403));
+    }
+
+    @Test
+    @DisplayName("待接单订单不能取件")
+    void waitingOrderCannotBePickedUp() throws Exception {
+        mockMvc.perform(post("/rider/orders/9101/pickup").header("X-User-Id", RIDER_ID))
+                .andExpect(jsonPath("$.code").value(400));
+    }
+
+    @Test
+    @DisplayName("签收码正确时订单签收完成")
+    void riderSignsWithCorrectCode() throws Exception {
+        mockMvc.perform(post("/rider/orders/9104/sign").header("X-User-Id", RIDER_ID)
+                        .contentType("application/json").content("{\"signCode\":\"4567\"}"))
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.status").value("SIGNED"));
+
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM delivery_order WHERE id = 9104 AND sign_time IS NOT NULL", Integer.class));
+    }
+
+    @Test
+    @DisplayName("签收码错误时订单状态不变")
+    void wrongSignCodeKeepsOrderDelivering() throws Exception {
+        mockMvc.perform(post("/rider/orders/9104/sign").header("X-User-Id", RIDER_ID)
+                        .contentType("application/json").content("{\"signCode\":\"0000\"}"))
+                .andExpect(jsonPath("$.code").value(400))
+                .andExpect(jsonPath("$.message").value("签收码不正确"));
+
+        assertEquals("DELIVERING", jdbcTemplate.queryForObject(
+                "SELECT status FROM delivery_order WHERE id = 9104", String.class));
+    }
+
+    @Test
+    @DisplayName("非本单骑手不能签收")
+    void otherRiderCannotSign() throws Exception {
+        mockMvc.perform(post("/rider/orders/9104/sign").header("X-User-Id", "9005")
+                        .contentType("application/json").content("{\"signCode\":\"4567\"}"))
+                .andExpect(jsonPath("$.code").value(403));
+    }
+
+    @Test
+    @DisplayName("我的配送只列出自己已接单与配送中的订单")
+    void riderSeesOwnActiveOrders() throws Exception {
+        mockMvc.perform(get("/rider/orders").header("X-User-Id", RIDER_ID))
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.length()").value(2))
+                .andExpect(jsonPath("$.data[0].signCode").doesNotExist());
+    }
 }

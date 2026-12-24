@@ -30,8 +30,7 @@ public class RiderOrderService {
         this.riderProfileMapper = riderProfileMapper;
     }
 
-    public PageResult<OrderSummary> pool(Long riderId, int page, int size, String sort) {
-        requireActiveRider(riderId);
+    public PageResult<OrderSummary> pool(Long riderId, int page, int size, String sort) {        requireActiveRider(riderId);
         int safePage = Math.max(page, 1);
         int safeSize = Math.min(Math.max(size, 1), PAGE_SIZE_LIMIT);
         long total = deliveryOrderMapper.countPool();
@@ -66,6 +65,57 @@ public class RiderOrderService {
         }
         riderProfileMapper.incrementAcceptCount(riderId);
         return toSummary(deliveryOrderMapper.selectById(orderId));
+    }
+
+    /** 我的配送：默认返回已接单与配送中的订单，可指定单个状态 */
+    public List<OrderSummary> myOrders(Long riderId, String status) {
+        String normalized = normalizeStatus(status);
+        return deliveryOrderMapper.selectByRider(riderId, normalized).stream()
+                .map(this::toSummary)
+                .toList();
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public OrderSummary pickUp(Long orderId, Long riderId) {
+        requireOwnedOrder(orderId, riderId, "ACCEPTED", "订单当前不可取件");
+        int affected = deliveryOrderMapper.pickupById(orderId, riderId, LocalDateTime.now());
+        if (affected == 0) {
+            throw new BusinessException(409, "订单状态已变化，请刷新后重试");
+        }
+        return toSummary(deliveryOrderMapper.selectById(orderId));
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public OrderSummary sign(Long orderId, Long riderId, String signCode) {
+        DeliveryOrder order = requireOwnedOrder(orderId, riderId, "DELIVERING", "订单当前不可签收");
+        if (!order.getSignCode().equals(signCode)) {
+            throw new BusinessException(400, "签收码不正确");
+        }
+        int affected = deliveryOrderMapper.signById(orderId, riderId, signCode, LocalDateTime.now());
+        if (affected == 0) {
+            throw new BusinessException(409, "订单状态已变化，请刷新后重试");
+        }
+        return toSummary(deliveryOrderMapper.selectById(orderId));
+    }
+
+    /** 仅允许按已接单/配送中筛选，其余取值一律按下单状态集合处理 */
+    private String normalizeStatus(String status) {
+        return "ACCEPTED".equals(status) || "DELIVERING".equals(status) ? status : null;
+    }
+
+    private DeliveryOrder requireOwnedOrder(Long orderId, Long riderId, String expectedStatus,
+                                            String stateMessage) {
+        DeliveryOrder order = deliveryOrderMapper.selectById(orderId);
+        if (order == null) {
+            throw new BusinessException(404, "订单不存在");
+        }
+        if (order.getRiderId() != null && !riderId.equals(order.getRiderId())) {
+            throw new BusinessException(403, "这不是你的订单");
+        }
+        if (!expectedStatus.equals(order.getStatus())) {
+            throw new BusinessException(400, stateMessage);
+        }
+        return order;
     }
 
     /** 只有审核通过且接单开关开启的骑手才能查看抢单池与抢单（见 ADR 0004） */

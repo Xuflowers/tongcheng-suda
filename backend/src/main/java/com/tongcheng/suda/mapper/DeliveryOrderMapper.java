@@ -23,4 +23,15 @@ public interface DeliveryOrderMapper {
      */
     int acceptById(@Param("id") Long id, @Param("riderId") Long riderId,
                    @Param("acceptTime") LocalDateTime acceptTime);
+
+    /** 取件：已接单 → 配送中，仅本单骑手可操作 */
+    int pickupById(@Param("id") Long id, @Param("riderId") Long riderId,
+                   @Param("pickupTime") LocalDateTime pickupTime);
+
+    /** 签收：配送中 → 已签收，仅本单骑手且签收码一致时生效 */
+    int signById(@Param("id") Long id, @Param("riderId") Long riderId, @Param("signCode") String signCode,
+                 @Param("signTime") LocalDateTime signTime);
+
+    /** 骑手自己的订单；status 为空时返回已接单与配送中的订单 */
+    List<DeliveryOrder> selectByRider(@Param("riderId") Long riderId, @Param("status") String status);
 }

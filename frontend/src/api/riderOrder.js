@@ -12,3 +12,15 @@ export function fetchPool(params) {
 export function acceptOrder(id) {
   return request.post(`/rider/orders/${id}/accept`, null, { headers: riderHeader() })
 }
+
+export function fetchMyOrders(status) {
+  return request.get('/rider/orders', { params: { status }, headers: riderHeader() })
+}
+
+export function pickUpOrder(id) {
+  return request.post(`/rider/orders/${id}/pickup`, null, { headers: riderHeader() })
+}
+
+export function signOrder(id, signCode) {
+  return request.post(`/rider/orders/${id}/sign`, { signCode }, { headers: riderHeader() })
+}

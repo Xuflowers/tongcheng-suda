@@ -74,4 +74,34 @@
           AND pay_status = 'PAID'
           AND rider_id IS NULL
     </update>
+
+    <update id="pickupById">
+        UPDATE delivery_order
+        SET status      = 'DELIVERING',
+            pickup_time = #{pickupTime}
+        WHERE id = #{id}
+          AND rider_id = #{riderId}
+          AND status = 'ACCEPTED'
+    </update>
+
+    <update id="signById">
+        UPDATE delivery_order
+        SET status    = 'SIGNED',
+            sign_time = #{signTime}
+        WHERE id = #{id}
+          AND rider_id = #{riderId}
+          AND status = 'DELIVERING'
+          AND sign_code = #{signCode}
+    </update>
+
+    <select id="selectByRider" resultMap="deliveryOrderResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM delivery_order
+        WHERE rider_id = #{riderId}
+        <choose>
+            <when test="status != null">AND status = #{status}</when>
+            <otherwise>AND status IN ('ACCEPTED', 'DELIVERING')</otherwise>
+        </choose>
+        ORDER BY accept_time DESC, id DESC
+    </select>
 </mapper>

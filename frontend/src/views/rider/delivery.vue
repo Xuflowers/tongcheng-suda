@@ -1,0 +1,116 @@
+<template>
+  <div class="page-container">
+    <el-page-header content="取件与送达" @back="router.push('/rider')">
+      <template #title>返回骑手工作台</template>
+    </el-page-header>
+
+    <el-card class="delivery-card">
+      <div class="toolbar">
+        <el-alert
+          type="info"
+          :closable="false"
+          title="取件后订单进入配送中；送达时请向收件人索取 4 位签收码"
+        />
+        <el-button :loading="loading" @click="load">刷新</el-button>
+      </div>
+
+      <el-table v-loading="loading" :data="orders" empty-text="当前没有待处理的配送订单">
+        <el-table-column prop="orderNo" label="订单号" width="140" />
+        <el-table-column prop="pickupAddress" label="取件地址" min-width="170" show-overflow-tooltip />
+        <el-table-column prop="deliveryAddress" label="送达地址" min-width="170" show-overflow-tooltip />
+        <el-table-column label="状态" width="110">
+          <template #default="{ row }">
+            <el-tag :type="row.status === 'DELIVERING' ? 'warning' : 'primary'">
+              {{ row.status === 'DELIVERING' ? '配送中' : '已接单' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="totalFee" label="配送费(元)" width="110" />
+        <el-table-column label="操作" width="120" fixed="right">
+          <template #default="{ row }">
+            <el-button v-if="row.status === 'ACCEPTED'" type="primary" size="small" @click="pickUp(row)">
+              确认取件
+            </el-button>
+            <el-button v-else type="success" size="small" @click="openSign(row)">确认送达</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </el-card>
+
+    <el-dialog v-model="signVisible" title="确认送达" width="360px">
+      <el-form label-width="80px">
+        <el-form-item label="签收码">
+          <el-input v-model="signCode" maxlength="4" placeholder="请输入收件人提供的 4 位签收码" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="signVisible = false">取消</el-button>
+        <el-button type="primary" :loading="signing" @click="submitSign">确认送达</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup>
+import { onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { fetchMyOrders, pickUpOrder, signOrder } from '@/api/riderOrder'
+
+const router = useRouter()
+const orders = ref([])
+const loading = ref(false)
+const signVisible = ref(false)
+const signing = ref(false)
+const signCode = ref('')
+const signingOrder = ref(null)
+
+async function load() {
+  loading.value = true
+  try {
+    const res = await fetchMyOrders()
+    orders.value = res.data
+  } finally {
+    loading.value = false
+  }
+}
+
+async function pickUp(order) {
+  try {
+    await pickUpOrder(order.id)
+    ElMessage.success('已确认取件，订单进入配送中')
+  } finally {
+    load()
+  }
+}
+
+function openSign(order) {
+  signingOrder.value = order
+  signCode.value = ''
+  signVisible.value = true
+}
+
+async function submitSign() {
+  if (!/^\d{4}$/.test(signCode.value)) {
+    ElMessage.warning('签收码为 4 位数字')
+    return
+  }
+  signing.value = true
+  try {
+    await signOrder(signingOrder.value.id, signCode.value)
+    ElMessage.success('签收完成')
+    signVisible.value = false
+    load()
+  } finally {
+    signing.value = false
+  }
+}
+
+onMounted(load)
+</script>
+
+<style scoped>
+.delivery-card { margin-top: 20px; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.toolbar .el-alert { flex: 1; margin-right: 16px; }
+</style>
