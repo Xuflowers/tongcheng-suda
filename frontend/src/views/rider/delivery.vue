@@ -26,11 +26,12 @@
           </template>
         </el-table-column>
         <el-table-column prop="totalFee" label="配送费(元)" width="110" />
-        <el-table-column label="操作" width="120" fixed="right">
+        <el-table-column label="操作" width="190" fixed="right">
           <template #default="{ row }">
-            <el-button v-if="row.status === 'ACCEPTED'" type="primary" size="small" @click="pickUp(row)">
-              确认取件
-            </el-button>
+            <template v-if="row.status === 'ACCEPTED'">
+              <el-button type="primary" size="small" @click="pickUp(row)">确认取件</el-button>
+              <el-button type="danger" size="small" plain @click="abandon(row)">放弃接单</el-button>
+            </template>
             <el-button v-else type="success" size="small" @click="openSign(row)">确认送达</el-button>
           </template>
         </el-table-column>
@@ -54,8 +55,8 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import { fetchMyOrders, pickUpOrder, signOrder } from '@/api/riderOrder'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { abandonOrder, fetchMyOrders, pickUpOrder, signOrder } from '@/api/riderOrder'
 
 const router = useRouter()
 const orders = ref([])
@@ -79,6 +80,24 @@ async function pickUp(order) {
   try {
     await pickUpOrder(order.id)
     ElMessage.success('已确认取件，订单进入配送中')
+  } catch (e) {
+    // 失败提示已由请求拦截器统一展示
+  } finally {
+    load()
+  }
+}
+
+async function abandon(order) {
+  try {
+    await ElMessageBox.confirm('放弃后订单将退回抢单池，并计一次违约，确定放弃？', '放弃接单', {
+      type: 'warning'
+    })
+  } catch (e) {
+    return
+  }
+  try {
+    await abandonOrder(order.id)
+    ElMessage.success('已放弃接单，订单退回抢单池')
   } catch (e) {
     // 失败提示已由请求拦截器统一展示
   } finally {

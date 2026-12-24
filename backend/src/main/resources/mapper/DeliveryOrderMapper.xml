@@ -114,4 +114,21 @@
         ORDER BY accept_time DESC, id DESC
         LIMIT #{offset}, #{size}
     </select>
+
+    <update id="abandonById">
+        UPDATE delivery_order
+        SET rider_id    = NULL,
+            status      = 'WAITING_ACCEPT',
+            accept_time = NULL
+        WHERE id = #{id}
+          AND rider_id = #{riderId}
+          AND status = 'ACCEPTED'
+    </update>
+
+    <select id="sumSignedFee" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(total_fee), 0)
+        FROM delivery_order
+        WHERE rider_id = #{riderId}
+          AND status = 'SIGNED'
+    </select>
 </mapper>

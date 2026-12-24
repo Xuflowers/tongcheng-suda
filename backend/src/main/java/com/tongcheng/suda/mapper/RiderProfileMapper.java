@@ -11,4 +11,8 @@ public interface RiderProfileMapper {
     RiderProfile selectByUserId(@Param("userId") Long userId);
 
     int incrementAcceptCount(@Param("userId") Long userId);
+
+    int incrementViolationCount(@Param("userId") Long userId);
+
+    int updateAcceptEnabled(@Param("userId") Long userId, @Param("enabled") Integer enabled);
 }

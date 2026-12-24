@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -178,7 +179,8 @@ class RiderOrderApiTest {
     void riderCanFilterOrdersByStatus() throws Exception {
         mockMvc.perform(get("/rider/orders").param("status", "SIGNED").header("X-User-Id", RIDER_ID))
                 .andExpect(jsonPath("$.code").value(200))
-                .andExpect(jsonPath("$.data.total").value(0));
+                .andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.list[0].orderNo").value("TC9105"));
     }
 
     @Test
@@ -187,5 +189,76 @@ class RiderOrderApiTest {
         mockMvc.perform(post("/rider/orders/9104/sign").header("X-User-Id", RIDER_ID)
                         .contentType("application/json").content("{\"signCode\":\"12345\"}"))
                 .andExpect(jsonPath("$.code").value(400));
+    }
+
+    @Test
+    @DisplayName("已接单未取件时放弃接单，订单回到抢单池并累计违约次数")
+    void riderCanAbandonAcceptedOrder() throws Exception {
+        mockMvc.perform(post("/rider/orders/9103/abandon").header("X-User-Id", RIDER_ID))
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.status").value("WAITING_ACCEPT"));
+
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM delivery_order WHERE id = 9103 AND rider_id IS NULL AND accept_time IS NULL",
+                Integer.class));
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT violation_count FROM rider_profile WHERE user_id = 9001", Integer.class));
+
+        mockMvc.perform(get("/rider/orders/pool").header("X-User-Id", RIDER_ID))
+                .andExpect(jsonPath("$.data.total").value(2));
+    }
+
+    @Test
+    @DisplayName("配送中的订单不能放弃接单")
+    void deliveringOrderCannotBeAbandoned() throws Exception {
+        mockMvc.perform(post("/rider/orders/9104/abandon").header("X-User-Id", RIDER_ID))
+                .andExpect(jsonPath("$.code").value(400));
+    }
+
+    @Test
+    @DisplayName("非本单骑手不能放弃接单")
+    void otherRiderCannotAbandonOrder() throws Exception {
+        mockMvc.perform(post("/rider/orders/9103/abandon").header("X-User-Id", "9005"))
+                .andExpect(jsonPath("$.code").value(403));
+    }
+
+    @Test
+    @DisplayName("我的收入只统计已签收订单")
+    void incomeCountsOnlySignedOrders() throws Exception {
+        mockMvc.perform(get("/rider/income").header("X-User-Id", RIDER_ID))
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.income").value(10.00))
+                .andExpect(jsonPath("$.data.acceptCount").value(0))
+                .andExpect(jsonPath("$.data.violationCount").value(0));
+    }
+
+    @Test
+    @DisplayName("骑手资料返回审核状态且不暴露身份证号")
+    void riderProfileHidesIdCard() throws Exception {
+        mockMvc.perform(get("/rider/profile").header("X-User-Id", RIDER_ID))
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.auditStatus").value("APPROVED"))
+                .andExpect(jsonPath("$.data.acceptEnabled").value(1))
+                .andExpect(jsonPath("$.data.idCard").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("关闭接单开关后不能继续抢单")
+    void switchingOffAcceptPreventsGrabbing() throws Exception {
+        mockMvc.perform(put("/rider/accept-switch").header("X-User-Id", RIDER_ID)
+                        .contentType("application/json").content("{\"enabled\":0}"))
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.acceptEnabled").value(0));
+
+        mockMvc.perform(post("/rider/orders/9101/accept").header("X-User-Id", RIDER_ID))
+                .andExpect(jsonPath("$.code").value(403));
+    }
+
+    @Test
+    @DisplayName("待审核骑手不能操作接单开关")
+    void pendingRiderCannotSwitchAccept() throws Exception {
+        mockMvc.perform(put("/rider/accept-switch").header("X-User-Id", "9002")
+                        .contentType("application/json").content("{\"enabled\":1}"))
+                .andExpect(jsonPath("$.code").value(403));
     }
 }

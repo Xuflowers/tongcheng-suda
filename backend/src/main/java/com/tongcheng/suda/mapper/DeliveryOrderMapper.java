@@ -38,4 +38,10 @@ public interface DeliveryOrderMapper {
     /** 骑手自己的订单分页；status 为空时返回已接单与配送中的订单 */
     List<DeliveryOrder> selectByRider(@Param("riderId") Long riderId, @Param("status") String status,
                                       @Param("offset") int offset, @Param("size") int size);
+
+    /** 放弃接单：已接单且未取件时退回待接单，清空骑手与接单时间 */
+    int abandonById(@Param("id") Long id, @Param("riderId") Long riderId);
+
+    /** 已签收订单的配送费合计，作为骑手收入 */
+    java.math.BigDecimal sumSignedFee(@Param("riderId") Long riderId);
 }

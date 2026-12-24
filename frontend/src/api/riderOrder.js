@@ -24,3 +24,19 @@ export function pickUpOrder(id) {
 export function signOrder(id, signCode) {
   return request.post(`/rider/orders/${id}/sign`, { signCode }, { headers: riderHeader() })
 }
+
+export function abandonOrder(id) {
+  return request.post(`/rider/orders/${id}/abandon`, null, { headers: riderHeader() })
+}
+
+export function fetchIncome() {
+  return request.get('/rider/income', { headers: riderHeader() })
+}
+
+export function fetchProfile() {
+  return request.get('/rider/profile', { headers: riderHeader() })
+}
+
+export function switchAccept(enabled) {
+  return request.put('/rider/accept-switch', { enabled }, { headers: riderHeader() })
+}

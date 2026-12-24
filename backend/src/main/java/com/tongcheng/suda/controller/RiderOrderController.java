@@ -1,6 +1,6 @@
 package com.tongcheng.suda.controller;
 
-import com.tongcheng.suda.common.BusinessException;
+import com.tongcheng.suda.common.CurrentUser;
 import com.tongcheng.suda.common.Result;
 import com.tongcheng.suda.dto.OrderSummary;
 import com.tongcheng.suda.dto.PageResult;
@@ -36,14 +36,14 @@ public class RiderOrderController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "createTime") String sort) {
-        requireLogin(userId);
+        CurrentUser.require(userId);
         return Result.success(riderOrderService.pool(userId, page, size, sort));
     }
 
     @PostMapping("/{id}/accept")
     public Result<OrderSummary> accept(@RequestHeader(value = "X-User-Id", required = false) Long userId,
                                        @PathVariable("id") Long orderId) {
-        return Result.success(riderOrderService.accept(orderId, requireLogin(userId)));
+        return Result.success(riderOrderService.accept(orderId, CurrentUser.require(userId)));
     }
 
     @GetMapping
@@ -52,26 +52,25 @@ public class RiderOrderController {
             @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
-        return Result.success(riderOrderService.myOrders(requireLogin(userId), status, page, size));
+        return Result.success(riderOrderService.myOrders(CurrentUser.require(userId), status, page, size));
     }
 
     @PostMapping("/{id}/pickup")
     public Result<OrderSummary> pickUp(@RequestHeader(value = "X-User-Id", required = false) Long userId,
                                        @PathVariable("id") Long orderId) {
-        return Result.success(riderOrderService.pickUp(orderId, requireLogin(userId)));
+        return Result.success(riderOrderService.pickUp(orderId, CurrentUser.require(userId)));
     }
 
     @PostMapping("/{id}/sign")
     public Result<OrderSummary> sign(@RequestHeader(value = "X-User-Id", required = false) Long userId,
                                      @PathVariable("id") Long orderId,
                                      @Valid @RequestBody SignRequest request) {
-        return Result.success(riderOrderService.sign(orderId, requireLogin(userId), request.getSignCode()));
+        return Result.success(riderOrderService.sign(orderId, CurrentUser.require(userId), request.getSignCode()));
     }
 
-    private Long requireLogin(Long userId) {
-        if (userId == null) {
-            throw new BusinessException(401, "请先登录");
-        }
-        return userId;
+    @PostMapping("/{id}/abandon")
+    public Result<OrderSummary> abandon(@RequestHeader(value = "X-User-Id", required = false) Long userId,
+                                        @PathVariable("id") Long orderId) {
+        return Result.success(riderOrderService.abandon(orderId, CurrentUser.require(userId)));
     }
 }

@@ -68,6 +68,17 @@ public class RiderOrderService {
         return toSummary(deliveryOrderMapper.selectById(orderId));
     }
 
+    @Transactional(rollbackFor = Exception.class)
+    public OrderSummary abandon(Long orderId, Long riderId) {
+        requireOwnedOrder(orderId, riderId, "ACCEPTED", "订单当前不可放弃接单");
+        int affected = deliveryOrderMapper.abandonById(orderId, riderId);
+        if (affected == 0) {
+            throw new BusinessException(409, "订单状态已变化，请刷新后重试");
+        }
+        riderProfileMapper.incrementViolationCount(riderId);
+        return toSummary(deliveryOrderMapper.selectById(orderId));
+    }
+
     /** 我的订单：默认返回已接单与配送中的订单，可按单个状态筛选 */
     public PageResult<OrderSummary> myOrders(Long riderId, String status, int page, int size) {
         String normalized = normalizeStatus(status);
