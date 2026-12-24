@@ -131,4 +131,25 @@
         WHERE rider_id = #{riderId}
           AND status = 'SIGNED'
     </select>
+
+    <select id="selectExpiredIds" resultType="long">
+        SELECT id
+        FROM delivery_order
+        WHERE status = 'WAITING_ACCEPT'
+          AND pay_status = 'PAID'
+          AND pay_time IS NOT NULL
+          AND pay_time &lt;= #{deadline}
+        ORDER BY pay_time ASC
+        LIMIT #{limit}
+    </select>
+
+    <update id="closeById">
+        UPDATE delivery_order
+        SET status        = 'CLOSED',
+            finish_time   = #{finishTime},
+            refund_amount = total_fee
+        WHERE id = #{id}
+          AND status = 'WAITING_ACCEPT'
+          AND pay_status = 'PAID'
+    </update>
 </mapper>
