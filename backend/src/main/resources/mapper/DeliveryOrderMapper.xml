@@ -102,4 +102,72 @@
             finish_time = #{finishTime}
         WHERE id = #{id} AND status = 'WAITING_ACCEPT'
     </update>
+    <sql id="senderWhere">
+        <where>
+            AND o.sender_id = #{senderId}
+            <if test="query.status != null and query.status != ''">
+                AND o.status = #{query.status}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectBySender" resultType="com.tongcheng.suda.vo.OrderListVO">
+        SELECT o.id            AS id,
+               o.order_no      AS orderNo,
+               o.pickup_address AS pickupAddress,
+               o.delivery_address AS deliveryAddress,
+               o.item_type     AS itemType,
+               o.item_weight   AS itemWeight,
+               o.total_fee     AS totalFee,
+               o.pay_status    AS payStatus,
+               o.status        AS status,
+               o.create_time   AS createTime
+        FROM delivery_order o
+        <include refid="senderWhere"/>
+        ORDER BY o.id DESC
+        LIMIT #{query.offset}, #{query.limit}
+    </select>
+
+    <select id="countBySender" resultType="long">
+        SELECT COUNT(*)
+        FROM delivery_order o
+        <include refid="senderWhere"/>
+    </select>
+
+    <select id="selectDetailById" resultType="com.tongcheng.suda.vo.OrderDetailVO">
+        SELECT o.id                        AS id,
+               o.order_no                  AS orderNo,
+               o.status                    AS status,
+               o.pay_status                AS payStatus,
+               o.pay_time                  AS payTime,
+               o.refund_amount             AS refundAmount,
+               o.cancel_reason             AS cancelReason,
+               o.pickup_contact_name       AS pickupContactName,
+               o.pickup_contact_phone      AS pickupContactPhone,
+               o.pickup_address            AS pickupAddress,
+               o.delivery_contact_name     AS deliveryContactName,
+               o.delivery_contact_phone    AS deliveryContactPhone,
+               o.delivery_address          AS deliveryAddress,
+               o.item_type                 AS itemType,
+               o.item_weight               AS itemWeight,
+               o.item_remark               AS itemRemark,
+               o.item_photo                AS itemPhoto,
+               o.distance                  AS distance,
+               o.base_fee                  AS baseFee,
+               o.distance_fee              AS distanceFee,
+               o.weight_fee                AS weightFee,
+               o.night_fee                 AS nightFee,
+               o.total_fee                 AS totalFee,
+               o.sign_code                 AS signCode,
+               o.rider_id                  AS riderId,
+               r.nickname                  AS riderName,
+               r.phone                     AS riderPhone,
+               o.create_time               AS createTime,
+               o.accept_time               AS acceptTime,
+               o.pickup_time               AS pickupTime,
+               o.sign_time                 AS signTime
+        FROM delivery_order o
+        LEFT JOIN user r ON r.id = o.rider_id
+        WHERE o.id = #{id}
+    </select>
 </mapper>

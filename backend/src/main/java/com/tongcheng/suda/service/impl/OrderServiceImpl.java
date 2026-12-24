@@ -1,8 +1,10 @@
 package com.tongcheng.suda.service.impl;
 
 import com.tongcheng.suda.common.BusinessException;
+import com.tongcheng.suda.common.PageResult;
 import com.tongcheng.suda.common.UserContext;
 import com.tongcheng.suda.dto.OrderCreateDTO;
+import com.tongcheng.suda.dto.OrderQueryDTO;
 import com.tongcheng.suda.dto.OrderQuoteDTO;
 import com.tongcheng.suda.dto.PricingResult;
 import com.tongcheng.suda.entity.DeliveryOrder;
@@ -11,6 +13,8 @@ import com.tongcheng.suda.service.OrderService;
 import com.tongcheng.suda.service.PricingService;
 import com.tongcheng.suda.vo.OrderCancelVO;
 import com.tongcheng.suda.vo.OrderCreateVO;
+import com.tongcheng.suda.vo.OrderDetailVO;
+import com.tongcheng.suda.vo.OrderListVO;
 import com.tongcheng.suda.vo.OrderQuoteVO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +23,7 @@ import org.springframework.util.StringUtils;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -35,6 +40,7 @@ public class OrderServiceImpl implements OrderService {
     private static final String STATUS_CANCELLED = "CANCELLED";
     private static final String PAY_UNPAID = "UNPAID";
     private static final String PAY_PAID = "PAID";
+    private static final String ROLE_ADMIN = "ADMIN";
 
     private final DeliveryOrderMapper deliveryOrderMapper;
     private final PricingService pricingService;
@@ -132,6 +138,38 @@ public class OrderServiceImpl implements OrderService {
                 .status(STATUS_CANCELLED)
                 .refundAmount(refund)
                 .build();
+    }
+
+    @Override
+    public PageResult<OrderListVO> myOrders(OrderQueryDTO query) {
+        Long senderId = UserContext.requireUserId();
+        long total = deliveryOrderMapper.countBySender(senderId, query);
+        if (total == 0) {
+            return PageResult.of(0, List.of());
+        }
+        return PageResult.of(total, deliveryOrderMapper.selectBySender(senderId, query));
+    }
+
+    @Override
+    public OrderDetailVO detail(Long orderId) {
+        DeliveryOrder order = deliveryOrderMapper.selectById(orderId);
+        if (order == null) {
+            throw new BusinessException(404, "订单不存在");
+        }
+        Long userId = UserContext.requireUserId();
+        String role = UserContext.requireRole();
+        boolean isSender = order.getSenderId().equals(userId);
+        boolean isRider = order.getRiderId() != null && order.getRiderId().equals(userId);
+        boolean isAdmin = ROLE_ADMIN.equals(role);
+        if (!isSender && !isRider && !isAdmin) {
+            throw new BusinessException(403, "无权查看该订单");
+        }
+        OrderDetailVO detail = deliveryOrderMapper.selectDetailById(orderId);
+        // 签收码是骑手核对的答案，只有寄件人与管理员可见
+        if (!isSender && !isAdmin) {
+            detail.setSignCode(null);
+        }
+        return detail;
     }
 
     /**
