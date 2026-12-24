@@ -29,11 +29,10 @@ import { useUserStore } from '@/store/user'
 const router = useRouter()
 const userStore = useUserStore()
 const modules = [
-  { name: '骑手资质审核' },
+  { name: '骑手资质审核', path: '/admin/riders' },
   { name: '订单监控', path: '/admin/orders' },
   { name: '计价规则维护', path: '/admin/pricing' },
-  { name: '统计报表', path: '/admin/stats' },
-  { name: '账号管理' }
+  { name: '统计报表', path: '/admin/stats' }
 ]
 
 function openModule(m) {
