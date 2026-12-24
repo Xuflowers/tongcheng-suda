@@ -7,8 +7,6 @@ import com.tongcheng.suda.entity.PricingRule;
 import com.tongcheng.suda.mapper.PricingRuleMapper;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
-
 /**
  * 计价规则维护与计价入口：规则为单行配置，读取与更新都针对固定主键。
  */
@@ -42,9 +40,6 @@ public class PricingService {
      * 按当前规则为一次配送计价，供寄件人侧试算与创建订单调用。
      */
     public PricingQuote quote(PricingCommand command) {
-        BigDecimal distance = DistanceCalculator.calculate(
-                command.getPickupLongitude(), command.getPickupLatitude(),
-                command.getDeliveryLongitude(), command.getDeliveryLatitude());
-        return PricingCalculator.calculate(getRule(), distance, command.getItemWeight(), command.getOrderTime());
+        return PricingCalculator.quote(getRule(), command);
     }
 }

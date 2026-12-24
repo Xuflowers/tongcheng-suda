@@ -1,5 +1,6 @@
 package com.tongcheng.suda.service;
 
+import com.tongcheng.suda.dto.PricingCommand;
 import com.tongcheng.suda.dto.PricingQuote;
 import com.tongcheng.suda.entity.PricingRule;
 import org.junit.jupiter.api.DisplayName;
@@ -93,5 +94,47 @@ class PricingCalculatorTest {
         assertEquals(new BigDecimal("1.77"), quote.getDistanceFee());
         assertEquals(new BigDecimal("0.37"), quote.getWeightFee());
         assertEquals(new BigDecimal("8.14"), quote.getTotalFee());
+    }
+
+    @Test
+    @DisplayName("夜间起止时刻相同视为没有夜间时段，不收取夜间加价")
+    void sameNightBoundariesMeanNoNightFee() {
+        PricingRule rule = rule();
+        rule.setNightStart("00:00");
+        rule.setNightEnd("00:00");
+
+        PricingQuote quote = PricingCalculator.calculate(rule, new BigDecimal("2.00"), new BigDecimal("3.00"), NIGHT);
+
+        assertEquals(new BigDecimal("0.00"), quote.getNightFee());
+        assertEquals(new BigDecimal("6.00"), quote.getTotalFee());
+    }
+
+    @Test
+    @DisplayName("起步价为 0 且各项未超阈值时配送费为 0 元")
+    void zeroBaseFeeCanProduceZeroTotal() {
+        PricingRule rule = rule();
+        rule.setBaseFee(new BigDecimal("0.00"));
+
+        PricingQuote quote = PricingCalculator.calculate(rule, new BigDecimal("2.00"), new BigDecimal("3.00"), DAYTIME);
+
+        assertEquals(new BigDecimal("0.00"), quote.getTotalFee());
+    }
+
+    @Test
+    @DisplayName("按取送坐标计价时，距离估算与四段费用走同一入口")
+    void quoteFromCoordinatesUsesSameEntry() {
+        PricingCommand command = new PricingCommand();
+        command.setPickupLongitude(new BigDecimal("119.300000"));
+        command.setPickupLatitude(new BigDecimal("26.080000"));
+        command.setDeliveryLongitude(new BigDecimal("119.300000"));
+        command.setDeliveryLatitude(new BigDecimal("26.090000"));
+        command.setItemWeight(new BigDecimal("3.00"));
+        command.setOrderTime(DAYTIME);
+
+        PricingQuote quote = PricingCalculator.quote(rule(), command);
+
+        // 纬度相差 0.01° → 估算里程 1.45 公里，仍在起步里程内 → 只收起步价
+        assertEquals(new BigDecimal("1.45"), quote.getDistance());
+        assertEquals(new BigDecimal("6.00"), quote.getTotalFee());
     }
 }

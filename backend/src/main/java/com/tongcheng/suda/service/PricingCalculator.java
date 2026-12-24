@@ -1,5 +1,6 @@
 package com.tongcheng.suda.service;
 
+import com.tongcheng.suda.dto.PricingCommand;
 import com.tongcheng.suda.dto.PricingQuote;
 import com.tongcheng.suda.entity.PricingRule;
 
@@ -18,6 +19,13 @@ public final class PricingCalculator {
     private static final BigDecimal ZERO_FEE = new BigDecimal("0.00");
 
     private PricingCalculator() {
+    }
+
+    public static PricingQuote quote(PricingRule rule, PricingCommand command) {
+        BigDecimal distance = DistanceCalculator.calculate(
+                command.getPickupLongitude(), command.getPickupLatitude(),
+                command.getDeliveryLongitude(), command.getDeliveryLatitude());
+        return calculate(rule, distance, command.getItemWeight(), command.getOrderTime());
     }
 
     public static PricingQuote calculate(PricingRule rule, BigDecimal distance,
@@ -44,10 +52,13 @@ public final class PricingCalculator {
         return value.subtract(threshold).max(BigDecimal.ZERO);
     }
 
-    /** 夜间时段允许跨零点：开始时刻包含、结束时刻排除 */
+    /** 夜间时段允许跨零点：开始时刻包含、结束时刻排除；起止相同视为没有夜间时段 */
     private static boolean isNight(LocalTime time, String nightStart, String nightEnd) {
         LocalTime start = LocalTime.parse(nightStart);
         LocalTime end = LocalTime.parse(nightEnd);
+        if (start.equals(end)) {
+            return false;
+        }
         if (start.isBefore(end)) {
             return !time.isBefore(start) && time.isBefore(end);
         }
