@@ -33,7 +33,8 @@
           v-model="acceptEnabled"
           :active-value="1"
           :inactive-value="0"
-          :disabled="!auditPassed || switching"
+          :disabled="switching"
+          :loading="switching"
           @change="onSwitchChange"
         />
       </div>

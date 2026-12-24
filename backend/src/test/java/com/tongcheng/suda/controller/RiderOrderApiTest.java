@@ -261,4 +261,13 @@ class RiderOrderApiTest {
                         .contentType("application/json").content("{\"enabled\":1}"))
                 .andExpect(jsonPath("$.code").value(403));
     }
+
+    @Test
+    @DisplayName("接单开关与审核状态互不影响：待审核骑手也可以关闭开关")
+    void pendingRiderCanSwitchAcceptOff() throws Exception {
+        mockMvc.perform(put("/rider/accept-switch").header("X-User-Id", "9002")
+                        .contentType("application/json").content("{\"enabled\":0}"))
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.acceptEnabled").value(0));
+    }
 }

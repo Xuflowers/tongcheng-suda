@@ -27,7 +27,7 @@ const router = useRouter()
 const userStore = useUserStore()
 const modules = [
   { name: '抢单大厅', path: '/rider/pool' },
-  { name: '我的配送', path: '/rider/delivery' },
+  { name: '我的配送' },
   { name: '取件 / 送达', path: '/rider/delivery' },
   { name: '历史订单' },
   { name: '我的收入', path: '/rider/workbench' },
