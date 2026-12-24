@@ -1,13 +1,18 @@
 package com.tongcheng.suda.controller;
 
+import com.tongcheng.suda.common.PageResult;
 import com.tongcheng.suda.common.Result;
 import com.tongcheng.suda.dto.OrderCreateDTO;
+import com.tongcheng.suda.dto.OrderQueryDTO;
 import com.tongcheng.suda.dto.OrderQuoteDTO;
 import com.tongcheng.suda.service.OrderService;
 import com.tongcheng.suda.vo.OrderCancelVO;
 import com.tongcheng.suda.vo.OrderCreateVO;
+import com.tongcheng.suda.vo.OrderDetailVO;
+import com.tongcheng.suda.vo.OrderListVO;
 import com.tongcheng.suda.vo.OrderQuoteVO;
 import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -36,6 +41,16 @@ public class OrderController {
     @PostMapping
     public Result<OrderCreateVO> create(@Valid @RequestBody OrderCreateDTO dto) {
         return Result.success(orderService.create(dto));
+    }
+
+    @GetMapping("/my")
+    public Result<PageResult<OrderListVO>> myOrders(OrderQueryDTO query) {
+        return Result.success(orderService.myOrders(query));
+    }
+
+    @GetMapping("/{id}")
+    public Result<OrderDetailVO> detail(@PathVariable Long id) {
+        return Result.success(orderService.detail(id));
     }
 
     @PostMapping("/{id}/cancel")

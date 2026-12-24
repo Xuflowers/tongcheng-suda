@@ -1,10 +1,14 @@
 package com.tongcheng.suda.mapper;
 
+import com.tongcheng.suda.dto.OrderQueryDTO;
 import com.tongcheng.suda.entity.DeliveryOrder;
+import com.tongcheng.suda.vo.OrderDetailVO;
+import com.tongcheng.suda.vo.OrderListVO;
 import org.apache.ibatis.annotations.Param;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 订单持久层接口。
@@ -32,4 +36,14 @@ public interface DeliveryOrderMapper {
                       @Param("refundAmount") BigDecimal refundAmount,
                       @Param("cancelReason") String cancelReason,
                       @Param("finishTime") LocalDateTime finishTime);
+
+    /** 寄件人的订单列表，按下单时间倒序分页 */
+    List<OrderListVO> selectBySender(@Param("senderId") Long senderId,
+                                     @Param("query") OrderQueryDTO query);
+
+    long countBySender(@Param("senderId") Long senderId,
+                       @Param("query") OrderQueryDTO query);
+
+    /** 订单详情，联表取骑手昵称与手机号，骑手未接单时为空 */
+    OrderDetailVO selectDetailById(@Param("id") Long id);
 }
