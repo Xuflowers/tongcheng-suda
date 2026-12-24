@@ -3,6 +3,7 @@ package com.tongcheng.suda.service;
 import com.tongcheng.suda.common.BusinessException;
 import com.tongcheng.suda.dto.OrderSummary;
 import com.tongcheng.suda.dto.PageResult;
+import com.tongcheng.suda.dto.RiderOrderDetail;
 import com.tongcheng.suda.entity.DeliveryOrder;
 import com.tongcheng.suda.entity.RiderProfile;
 import com.tongcheng.suda.mapper.DeliveryOrderMapper;
@@ -92,6 +93,18 @@ public class RiderOrderService {
                 .map(this::toSummary)
                 .toList();
         return PageResult.of(total, list);
+    }
+
+    /** 订单详情：只有本单骑手可查看，含计价明细与节点时间 */
+    public RiderOrderDetail detail(Long orderId, Long riderId) {
+        RiderOrderDetail detail = deliveryOrderMapper.selectRiderOrderDetail(orderId);
+        if (detail == null) {
+            throw new BusinessException(404, "订单不存在");
+        }
+        if (detail.getRiderId() == null || !riderId.equals(detail.getRiderId())) {
+            throw new BusinessException(403, "这不是你的订单");
+        }
+        return detail;
     }
 
     @Transactional(rollbackFor = Exception.class)

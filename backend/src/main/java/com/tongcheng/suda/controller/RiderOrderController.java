@@ -4,6 +4,7 @@ import com.tongcheng.suda.common.CurrentUser;
 import com.tongcheng.suda.common.Result;
 import com.tongcheng.suda.dto.OrderSummary;
 import com.tongcheng.suda.dto.PageResult;
+import com.tongcheng.suda.dto.RiderOrderDetail;
 import com.tongcheng.suda.dto.SignRequest;
 import com.tongcheng.suda.service.RiderOrderService;
 import jakarta.validation.Valid;
@@ -53,6 +54,12 @@ public class RiderOrderController {
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size) {
         return Result.success(riderOrderService.myOrders(CurrentUser.require(userId), status, page, size));
+    }
+
+    @GetMapping("/{id}")
+    public Result<RiderOrderDetail> detail(@RequestHeader(value = "X-User-Id", required = false) Long userId,
+                                           @PathVariable("id") Long orderId) {
+        return Result.success(riderOrderService.detail(orderId, CurrentUser.require(userId)));
     }
 
     @PostMapping("/{id}/pickup")

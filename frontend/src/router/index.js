@@ -39,6 +39,12 @@ const routes = [
     meta: { title: '我的工作台', role: 'RIDER' }
   },
   {
+    path: '/rider/history',
+    name: 'RiderHistory',
+    component: () => import('@/views/rider/history.vue'),
+    meta: { title: '历史订单', role: 'RIDER' }
+  },
+  {
     path: '/admin',
     name: 'AdminHome',
     component: () => import('@/views/admin/home.vue'),

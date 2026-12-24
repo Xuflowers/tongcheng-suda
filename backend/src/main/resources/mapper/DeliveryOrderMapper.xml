@@ -64,6 +64,17 @@
         WHERE id = #{id}
     </select>
 
+    <select id="selectRiderOrderDetail" resultType="com.tongcheng.suda.dto.RiderOrderDetail">
+        SELECT id, order_no, rider_id, status, pay_status,
+               pickup_contact_name, pickup_contact_phone, pickup_address,
+               delivery_contact_name, delivery_contact_phone, delivery_address,
+               item_type, item_weight, item_remark,
+               distance, base_fee, distance_fee, weight_fee, night_fee, total_fee,
+               accept_time, pickup_time, sign_time, finish_time, create_time
+        FROM delivery_order
+        WHERE id = #{id}
+    </select>
+
     <update id="acceptById">
         UPDATE delivery_order
         SET rider_id    = #{riderId},

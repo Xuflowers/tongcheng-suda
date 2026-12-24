@@ -270,4 +270,50 @@ class RiderOrderApiTest {
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.acceptEnabled").value(0));
     }
+
+    @Test
+    @DisplayName("骑手可查看自己订单的完整详情，含计价明细与节点时间，但不暴露签收码")
+    void riderSeesOwnOrderDetail() throws Exception {
+        mockMvc.perform(get("/rider/orders/9105").header("X-User-Id", RIDER_ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.orderNo").value("TC9105"))
+                .andExpect(jsonPath("$.data.status").value("SIGNED"))
+                .andExpect(jsonPath("$.data.baseFee").value(6.00))
+                .andExpect(jsonPath("$.data.totalFee").value(10.00))
+                .andExpect(jsonPath("$.data.deliveryContactPhone").value("13900009005"))
+                .andExpect(jsonPath("$.data.signTime").exists())
+                .andExpect(jsonPath("$.data.signCode").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("非本单骑手不能查看订单详情")
+    void otherRiderCannotSeeOrderDetail() throws Exception {
+        mockMvc.perform(get("/rider/orders/9105").header("X-User-Id", "9005"))
+                .andExpect(jsonPath("$.code").value(403))
+                .andExpect(jsonPath("$.message").value("这不是你的订单"));
+    }
+
+    @Test
+    @DisplayName("抢单池中的无人接单订单不能被骑手当作自己的详情查看")
+    void unownedPoolOrderDetailIsForbidden() throws Exception {
+        mockMvc.perform(get("/rider/orders/9101").header("X-User-Id", RIDER_ID))
+                .andExpect(jsonPath("$.code").value(403));
+    }
+
+    @Test
+    @DisplayName("订单详情不存在时返回 404")
+    void missingRiderOrderDetailReturnsNotFound() throws Exception {
+        mockMvc.perform(get("/rider/orders/999999").header("X-User-Id", RIDER_ID))
+                .andExpect(jsonPath("$.code").value(404))
+                .andExpect(jsonPath("$.message").value("订单不存在"));
+    }
+
+    @Test
+    @DisplayName("未登录不能查看订单详情")
+    void anonymousCannotSeeOrderDetail() throws Exception {
+        mockMvc.perform(get("/rider/orders/9105"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(401));
+    }
 }

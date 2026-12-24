@@ -26,8 +26,9 @@
           </template>
         </el-table-column>
         <el-table-column prop="totalFee" label="配送费(元)" width="110" />
-        <el-table-column label="操作" width="190" fixed="right">
+        <el-table-column label="操作" width="240" fixed="right">
           <template #default="{ row }">
+            <el-button link type="primary" @click="openDetail(row.id)">详情</el-button>
             <template v-if="row.status === 'ACCEPTED'">
               <el-button type="primary" size="small" @click="pickUp(row)">确认取件</el-button>
               <el-button type="danger" size="small" plain @click="abandon(row)">放弃接单</el-button>
@@ -49,6 +50,8 @@
         <el-button type="primary" :loading="signing" @click="submitSign">确认送达</el-button>
       </template>
     </el-dialog>
+
+    <rider-order-detail-drawer v-model="detailVisible" :detail="detail" :loading="detailLoading" />
   </div>
 </template>
 
@@ -56,7 +59,8 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { abandonOrder, fetchMyOrders, pickUpOrder, signOrder } from '@/api/riderOrder'
+import { abandonOrder, fetchMyOrders, fetchRiderOrderDetail, pickUpOrder, signOrder } from '@/api/riderOrder'
+import RiderOrderDetailDrawer from '@/components/RiderOrderDetailDrawer.vue'
 
 const router = useRouter()
 const orders = ref([])
@@ -65,6 +69,21 @@ const signVisible = ref(false)
 const signing = ref(false)
 const signCode = ref('')
 const signingOrder = ref(null)
+
+const detailVisible = ref(false)
+const detailLoading = ref(false)
+const detail = ref(null)
+
+async function openDetail(id) {
+  detailVisible.value = true
+  detailLoading.value = true
+  detail.value = null
+  try {
+    detail.value = (await fetchRiderOrderDetail(id)).data
+  } finally {
+    detailLoading.value = false
+  }
+}
 
 async function load() {
   loading.value = true

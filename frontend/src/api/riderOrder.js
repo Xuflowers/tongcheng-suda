@@ -13,8 +13,12 @@ export function acceptOrder(id) {
   return request.post(`/rider/orders/${id}/accept`, null, { headers: riderHeader() })
 }
 
-export function fetchMyOrders(status) {
-  return request.get('/rider/orders', { params: { status }, headers: riderHeader() })
+export function fetchMyOrders(status, page = 1, size = 10) {
+  return request.get('/rider/orders', { params: { status, page, size }, headers: riderHeader() })
+}
+
+export function fetchRiderOrderDetail(id) {
+  return request.get(`/rider/orders/${id}`, { headers: riderHeader() })
 }
 
 export function pickUpOrder(id) {
