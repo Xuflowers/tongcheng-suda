@@ -8,7 +8,7 @@ import org.apache.ibatis.annotations.Param;
 import java.util.List;
 
 /**
- * 骑手资质持久层接口。
+ * 骑手资质持久层接口，SQL 全部写在 RiderProfileMapper.xml 中（见 ADR 0001）。
  */
 public interface RiderProfileMapper {
 
@@ -26,4 +26,10 @@ public interface RiderProfileMapper {
                     @Param("auditStatus") String auditStatus,
                     @Param("auditRemark") String auditRemark,
                     @Param("acceptEnabled") Integer acceptEnabled);
+
+    int incrementAcceptCount(@Param("userId") Long userId);
+
+    int incrementViolationCount(@Param("userId") Long userId);
+
+    int updateAcceptEnabled(@Param("userId") Long userId, @Param("enabled") Integer enabled);
 }

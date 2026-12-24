@@ -45,10 +45,52 @@ const routes = [
     meta: { title: '骑手端', role: 'RIDER' }
   },
   {
+    path: '/rider/pool',
+    name: 'RiderPool',
+    component: () => import('@/views/rider/pool.vue'),
+    meta: { title: '抢单大厅', role: 'RIDER' }
+  },
+  {
+    path: '/rider/delivery',
+    name: 'RiderDelivery',
+    component: () => import('@/views/rider/delivery.vue'),
+    meta: { title: '取件与送达', role: 'RIDER' }
+  },
+  {
+    path: '/rider/workbench',
+    name: 'RiderWorkbench',
+    component: () => import('@/views/rider/workbench.vue'),
+    meta: { title: '我的工作台', role: 'RIDER' }
+  },
+  {
+    path: '/rider/history',
+    name: 'RiderHistory',
+    component: () => import('@/views/rider/history.vue'),
+    meta: { title: '历史订单', role: 'RIDER' }
+  },
+  {
     path: '/admin',
     name: 'AdminHome',
     component: () => import('@/views/admin/home.vue'),
     meta: { title: '管理后台', role: 'ADMIN' }
+  },
+  {
+    path: '/admin/pricing',
+    name: 'AdminPricing',
+    component: () => import('@/views/admin/pricing.vue'),
+    meta: { title: '计价规则维护', role: 'ADMIN' }
+  },
+  {
+    path: '/admin/orders',
+    name: 'AdminOrders',
+    component: () => import('@/views/admin/orders.vue'),
+    meta: { title: '订单监控', role: 'ADMIN' }
+  },
+  {
+    path: '/admin/stats',
+    name: 'AdminStats',
+    component: () => import('@/views/admin/stats.vue'),
+    meta: { title: '统计报表', role: 'ADMIN' }
   },
   {
     path: '/admin/riders',

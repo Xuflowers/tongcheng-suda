@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tongcheng.suda.mapper.AdminOrderMapper">
+
+    <sql id="adminOrderFrom">
+        FROM delivery_order o
+        LEFT JOIN `user` u ON u.id = o.sender_id
+        LEFT JOIN rider_profile rp ON rp.user_id = o.rider_id
+    </sql>
+
+    <sql id="adminOrderFilter">
+        <where>
+            <if test="status != null and status != ''">AND o.status = #{status}</if>
+            <if test="senderPhone != null and senderPhone != ''">AND u.phone = #{senderPhone}</if>
+            <if test="riderId != null">AND o.rider_id = #{riderId}</if>
+            <if test="startTime != null">AND o.create_time &gt;= #{startTime}</if>
+            <if test="endTime != null">AND o.create_time &lt; #{endTime}</if>
+        </where>
+    </sql>
+
+    <select id="countAdminOrders" resultType="long">
+        SELECT COUNT(*)
+        <include refid="adminOrderFrom"/>
+        <include refid="adminOrderFilter"/>
+    </select>
+
+    <select id="selectAdminOrders" resultType="com.tongcheng.suda.dto.AdminOrderRow">
+        SELECT o.id, o.order_no, o.sender_id, u.phone AS sender_phone,
+               o.rider_id, rp.real_name AS rider_name,
+               o.status, o.pay_status, o.total_fee,
+               o.pickup_address, o.delivery_address, o.create_time
+        <include refid="adminOrderFrom"/>
+        <include refid="adminOrderFilter"/>
+        ORDER BY o.create_time DESC, o.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="selectAdminOrderDetail" resultType="com.tongcheng.suda.dto.AdminOrderDetail">
+        SELECT o.id, o.order_no, o.sender_id, u.phone AS sender_phone,
+               o.rider_id, rp.real_name AS rider_name,
+               o.pickup_contact_name, o.pickup_contact_phone, o.pickup_address,
+               o.delivery_contact_name, o.delivery_contact_phone, o.delivery_address,
+               o.item_type, o.item_weight, o.item_remark,
+               o.distance, o.base_fee, o.distance_fee, o.weight_fee, o.night_fee, o.total_fee,
+               o.pay_status, o.pay_time, o.status, o.cancel_reason, o.refund_amount,
+               o.accept_time, o.pickup_time, o.sign_time, o.finish_time, o.create_time
+        <include refid="adminOrderFrom"/>
+        WHERE o.id = #{id}
+    </select>
+</mapper>

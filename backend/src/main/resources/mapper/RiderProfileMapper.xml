@@ -83,4 +83,22 @@
             accept_enabled = #{acceptEnabled}
         WHERE user_id = #{userId}
     </update>
+
+    <update id="incrementAcceptCount">
+        UPDATE rider_profile
+        SET accept_count = accept_count + 1
+        WHERE user_id = #{userId}
+    </update>
+
+    <update id="incrementViolationCount">
+        UPDATE rider_profile
+        SET violation_count = violation_count + 1
+        WHERE user_id = #{userId}
+    </update>
+
+    <update id="updateAcceptEnabled">
+        UPDATE rider_profile
+        SET accept_enabled = #{enabled}
+        WHERE user_id = #{userId}
+    </update>
 </mapper>

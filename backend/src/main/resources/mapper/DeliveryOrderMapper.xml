@@ -170,4 +170,136 @@
         LEFT JOIN user r ON r.id = o.rider_id
         WHERE o.id = #{id}
     </select>
+    <!-- ===== 骑手侧：抢单大厅、抢单、取件、签收、放弃、工作台与超时关闭 ===== -->
+
+    <sql id="poolCondition">
+        WHERE status = 'WAITING_ACCEPT' AND pay_status = 'PAID' AND rider_id IS NULL
+    </sql>
+
+    <select id="countPool" resultType="long">
+        SELECT COUNT(*) FROM delivery_order
+        <include refid="poolCondition"/>
+    </select>
+
+    <select id="selectPool" resultMap="orderResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM delivery_order
+        <include refid="poolCondition"/>
+        <choose>
+            <when test="sort == 'distance'">ORDER BY distance ASC, id ASC</when>
+            <otherwise>ORDER BY create_time DESC, id DESC</otherwise>
+        </choose>
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="selectRiderOrderDetail" resultType="com.tongcheng.suda.dto.RiderOrderDetail">
+        SELECT id, order_no, rider_id, status, pay_status,
+               pickup_contact_name, pickup_contact_phone, pickup_address,
+               delivery_contact_name, delivery_contact_phone, delivery_address,
+               item_type, item_weight, item_remark,
+               distance, base_fee, distance_fee, weight_fee, night_fee, total_fee,
+               accept_time, pickup_time, sign_time, finish_time, create_time
+        FROM delivery_order
+        WHERE id = #{id}
+    </select>
+
+    <update id="acceptById">
+        UPDATE delivery_order
+        SET rider_id    = #{riderId},
+            status      = 'ACCEPTED',
+            accept_time = #{acceptTime}
+        WHERE id = #{id}
+          AND status = 'WAITING_ACCEPT'
+          AND pay_status = 'PAID'
+          AND rider_id IS NULL
+    </update>
+
+    <update id="pickupById">
+        UPDATE delivery_order
+        SET status      = 'DELIVERING',
+            pickup_time = #{pickupTime}
+        WHERE id = #{id}
+          AND rider_id = #{riderId}
+          AND status = 'ACCEPTED'
+    </update>
+
+    <update id="signById">
+        UPDATE delivery_order
+        SET status    = 'SIGNED',
+            sign_time = #{signTime}
+        WHERE id = #{id}
+          AND rider_id = #{riderId}
+          AND status = 'DELIVERING'
+          AND sign_code = #{signCode}
+    </update>
+
+    <sql id="riderOrdersCondition">
+        WHERE rider_id = #{riderId}
+        <choose>
+            <when test="status != null">AND status = #{status}</when>
+            <otherwise>AND status IN ('ACCEPTED', 'DELIVERING')</otherwise>
+        </choose>
+    </sql>
+
+    <select id="countByRider" resultType="long">
+        SELECT COUNT(*) FROM delivery_order
+        <include refid="riderOrdersCondition"/>
+    </select>
+
+    <select id="selectByRider" resultMap="orderResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM delivery_order
+        <include refid="riderOrdersCondition"/>
+        ORDER BY accept_time DESC, id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countSignedBetween" resultType="long">
+        SELECT COUNT(*)
+        FROM delivery_order
+        WHERE rider_id = #{riderId}
+          AND status = 'SIGNED'
+          AND sign_time &gt;= #{startTime}
+          AND sign_time &lt; #{endTime}
+    </select>
+
+    <update id="abandonById">
+        UPDATE delivery_order
+        SET rider_id    = NULL,
+            status      = 'WAITING_ACCEPT',
+            accept_time = NULL
+        WHERE id = #{id}
+          AND rider_id = #{riderId}
+          AND status = 'ACCEPTED'
+    </update>
+
+    <select id="sumSignedFee" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(total_fee), 0)
+        FROM delivery_order
+        WHERE rider_id = #{riderId}
+          AND status = 'SIGNED'
+    </select>
+
+    <select id="selectExpiredIds" resultType="long">
+        SELECT id
+        FROM delivery_order
+        WHERE status = 'WAITING_ACCEPT'
+          AND pay_status = 'PAID'
+          AND rider_id IS NULL
+          AND pay_time IS NOT NULL
+          AND pay_time &lt; #{deadline}
+        ORDER BY pay_time ASC
+        LIMIT #{limit}
+    </select>
+
+    <update id="closeExpiredById">
+        UPDATE delivery_order
+        SET status        = 'CLOSED',
+            finish_time   = #{finishTime},
+            refund_amount = total_fee
+        WHERE id = #{id}
+          AND status = 'WAITING_ACCEPT'
+          AND pay_status = 'PAID'
+          AND rider_id IS NULL
+    </update>
 </mapper>
