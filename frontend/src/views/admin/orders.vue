@@ -47,7 +47,7 @@
           <template #default="{ row }">{{ statusLabel(row.status) }}</template>
         </el-table-column>
         <el-table-column label="支付" width="90">
-          <template #default="{ row }">{{ row.payStatus === 'PAID' ? '已支付' : '未支付' }}</template>
+          <template #default="{ row }">{{ payLabel(row.payStatus) }}</template>
         </el-table-column>
         <el-table-column label="配送费（元）" width="110">
           <template #default="{ row }">{{ Number(row.totalFee).toFixed(2) }}</template>
@@ -85,7 +85,7 @@
             <el-descriptions-item label="寄件人手机号">{{ detail.senderPhone }}</el-descriptions-item>
             <el-descriptions-item label="骑手">{{ detail.riderName || '未接单' }}</el-descriptions-item>
             <el-descriptions-item label="支付状态">
-              {{ detail.payStatus === 'PAID' ? '已支付' : '未支付' }}
+              {{ payLabel(detail.payStatus) }}
             </el-descriptions-item>
             <el-descriptions-item label="支付时间">{{ formatTime(detail.payTime) }}</el-descriptions-item>
             <el-descriptions-item label="取件地址" :span="2">{{ detail.pickupAddress }}</el-descriptions-item>
@@ -154,6 +154,10 @@ const detail = ref(null)
 
 function statusLabel(status) {
   return STATUS_LABELS[status] || status
+}
+
+function payLabel(payStatus) {
+  return payStatus === 'PAID' ? '已支付' : '未支付'
 }
 
 function formatTime(value) {

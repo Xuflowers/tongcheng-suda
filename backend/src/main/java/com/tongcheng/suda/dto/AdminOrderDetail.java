@@ -39,7 +39,6 @@ public class AdminOrderDetail {
     private String payStatus;
     private LocalDateTime payTime;
     private String status;
-    private String signCode;
     private String cancelReason;
     private BigDecimal refundAmount;
 

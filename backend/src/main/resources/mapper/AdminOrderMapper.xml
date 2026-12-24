@@ -3,6 +3,12 @@
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.tongcheng.suda.mapper.AdminOrderMapper">
 
+    <sql id="adminOrderFrom">
+        FROM delivery_order o
+        LEFT JOIN `user` u ON u.id = o.sender_id
+        LEFT JOIN rider_profile rp ON rp.user_id = o.rider_id
+    </sql>
+
     <sql id="adminOrderFilter">
         <where>
             <if test="status != null and status != ''">AND o.status = #{status}</if>
@@ -15,8 +21,7 @@
 
     <select id="countAdminOrders" resultType="long">
         SELECT COUNT(*)
-        FROM delivery_order o
-        LEFT JOIN `user` u ON u.id = o.sender_id
+        <include refid="adminOrderFrom"/>
         <include refid="adminOrderFilter"/>
     </select>
 
@@ -25,9 +30,7 @@
                o.rider_id, rp.real_name AS rider_name,
                o.status, o.pay_status, o.total_fee,
                o.pickup_address, o.delivery_address, o.create_time
-        FROM delivery_order o
-        LEFT JOIN `user` u ON u.id = o.sender_id
-        LEFT JOIN rider_profile rp ON rp.user_id = o.rider_id
+        <include refid="adminOrderFrom"/>
         <include refid="adminOrderFilter"/>
         ORDER BY o.create_time DESC, o.id DESC
         LIMIT #{offset}, #{size}
@@ -40,11 +43,9 @@
                o.delivery_contact_name, o.delivery_contact_phone, o.delivery_address,
                o.item_type, o.item_weight, o.item_remark,
                o.distance, o.base_fee, o.distance_fee, o.weight_fee, o.night_fee, o.total_fee,
-               o.pay_status, o.pay_time, o.status, o.sign_code, o.cancel_reason, o.refund_amount,
+               o.pay_status, o.pay_time, o.status, o.cancel_reason, o.refund_amount,
                o.accept_time, o.pickup_time, o.sign_time, o.finish_time, o.create_time
-        FROM delivery_order o
-        LEFT JOIN `user` u ON u.id = o.sender_id
-        LEFT JOIN rider_profile rp ON rp.user_id = o.rider_id
+        <include refid="adminOrderFrom"/>
         WHERE o.id = #{id}
     </select>
 </mapper>

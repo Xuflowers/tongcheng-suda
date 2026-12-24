@@ -128,7 +128,8 @@ class AdminOrderApiTest {
                 .andExpect(jsonPath("$.data.createTime").value("2026-12-21T23:30:00"))
                 .andExpect(jsonPath("$.data.acceptTime").value("2026-12-21T23:32:00"))
                 .andExpect(jsonPath("$.data.pickupTime").value("2026-12-21T23:50:00"))
-                .andExpect(jsonPath("$.data.signTime").value("2026-12-22T00:10:00"));
+                .andExpect(jsonPath("$.data.signTime").value("2026-12-22T00:10:00"))
+                .andExpect(jsonPath("$.data.signCode").doesNotExist());
     }
 
     @Test
