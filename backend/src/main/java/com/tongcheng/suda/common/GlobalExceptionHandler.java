@@ -1,6 +1,7 @@
 package com.tongcheng.suda.common;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -35,6 +36,15 @@ public class GlobalExceptionHandler {
     public Result<Void> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
         log.warn("参数格式不正确：{}={}", e.getName(), e.getValue());
         return Result.error(400, "参数格式不正确：" + e.getName());
+    }
+
+    /**
+     * 唯一约束冲突（如并发注册同一手机号）：先查后插仍可能撞库，统一转为友好提示。
+     */
+    @ExceptionHandler(DuplicateKeyException.class)
+    public Result<Void> handleDuplicateKey(DuplicateKeyException e) {
+        log.warn("唯一约束冲突：{}", e.getMessage());
+        return Result.error(400, "数据已存在，请勿重复提交");
     }
 
     @ExceptionHandler(Exception.class)

@@ -1,5 +1,6 @@
 package com.tongcheng.suda.controller;
 
+import com.tongcheng.suda.common.JwtUtil;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,11 +29,19 @@ class StatsApiTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private JwtUtil jwtUtil;
+
+    /** 登录态由 JWT 拦截器校验，这里按管理员角色签发测试令牌 */
+    private String bearer(String userId) {
+        return "Bearer " + jwtUtil.generate(Long.valueOf(userId), "ADMIN");
+    }
+
     @Test
     @DisplayName("统计总览返回当日订单量、完成率与已签收配送费合计")
     void overviewReturnsDailyMetrics() throws Exception {
         mockMvc.perform(get("/admin/stats/overview").param("date", "2026-12-21")
-                        .header("X-User-Id", ADMIN_ID))
+                        .header("Authorization", bearer(ADMIN_ID)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.date").value("2026-12-21"))
@@ -46,7 +55,7 @@ class StatsApiTest {
     @DisplayName("骑手排行榜按当日已签收单量降序，并附各自配送费合计")
     void rankingSortsRidersBySignedOrderCount() throws Exception {
         mockMvc.perform(get("/admin/stats/overview").param("date", "2026-12-21")
-                        .header("X-User-Id", ADMIN_ID))
+                        .header("Authorization", bearer(ADMIN_ID)))
                 .andExpect(jsonPath("$.data.riderRanking.length()").value(3))
                 .andExpect(jsonPath("$.data.riderRanking[0].riderId").value(9602))
                 .andExpect(jsonPath("$.data.riderRanking[0].riderName").value("骑手甲"))
@@ -61,7 +70,7 @@ class StatsApiTest {
     @DisplayName("订单按下单时间归属当日，次日签收的订单不计入前一日")
     void ordersBelongToTheirCreateDate() throws Exception {
         mockMvc.perform(get("/admin/stats/overview").param("date", "2026-12-22")
-                        .header("X-User-Id", ADMIN_ID))
+                        .header("Authorization", bearer(ADMIN_ID)))
                 .andExpect(jsonPath("$.data.orderCount").value(1))
                 .andExpect(jsonPath("$.data.signedCount").value(1))
                 .andExpect(jsonPath("$.data.completionRate").value(1.0))
@@ -73,7 +82,7 @@ class StatsApiTest {
     @DisplayName("当日没有订单时完成率与金额均为 0，排行榜为空")
     void emptyDayReturnsZeroMetrics() throws Exception {
         mockMvc.perform(get("/admin/stats/overview").param("date", "2026-12-25")
-                        .header("X-User-Id", ADMIN_ID))
+                        .header("Authorization", bearer(ADMIN_ID)))
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.orderCount").value(0))
                 .andExpect(jsonPath("$.data.signedCount").value(0))
@@ -85,7 +94,7 @@ class StatsApiTest {
     @Test
     @DisplayName("不传日期时默认统计当天")
     void defaultsToToday() throws Exception {
-        mockMvc.perform(get("/admin/stats/overview").header("X-User-Id", ADMIN_ID))
+        mockMvc.perform(get("/admin/stats/overview").header("Authorization", bearer(ADMIN_ID)))
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.date").exists());
     }

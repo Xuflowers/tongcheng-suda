@@ -35,9 +35,4 @@ request.interceptors.response.use(
   }
 )
 
-// 登录态尚未接入后端账号模块，暂以本地保存的账号 ID 作为请求身份
-export function currentUserHeader() {
-  return { 'X-User-Id': localStorage.getItem('userId') || '' }
-}
-
 export default request

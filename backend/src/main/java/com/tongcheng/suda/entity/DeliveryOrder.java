@@ -6,7 +6,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 配送订单：平台唯一的业务聚合，地址、物品与计价均为下单时的快照（见 ADR 0002、0006）。
+ * 配送订单实体，对应 delivery_order 表，是平台唯一业务聚合（ADR 0002）。
+ * 地址、物品、价格均为下单时快照，后续主数据变化不影响已创建订单。
  */
 @Data
 public class DeliveryOrder {
@@ -31,17 +32,28 @@ public class DeliveryOrder {
     private String itemType;
     private BigDecimal itemWeight;
     private String itemRemark;
+    private String itemPhoto;
 
     private BigDecimal distance;
+    private BigDecimal baseFee;
+    private BigDecimal distanceFee;
+    private BigDecimal weightFee;
+    private BigDecimal nightFee;
     private BigDecimal totalFee;
 
-    /** 支付状态：UNPAID 未支付 / PAID 已支付 */
+    /** UNPAID / PAID */
     private String payStatus;
+    private LocalDateTime payTime;
+    private BigDecimal refundAmount;
 
-    /** 订单状态：WAITING_ACCEPT / ACCEPTED / DELIVERING / SIGNED / CANCELLED / CLOSED */
+    /** WAITING_ACCEPT / ACCEPTED / DELIVERING / SIGNED / CANCELLED / CLOSED */
     private String status;
-
     private String signCode;
+    private String cancelReason;
     private LocalDateTime acceptTime;
+    private LocalDateTime pickupTime;
+    private LocalDateTime signTime;
+    private LocalDateTime finishTime;
     private LocalDateTime createTime;
+    private LocalDateTime updateTime;
 }

@@ -1,45 +1,29 @@
 package com.tongcheng.suda.service;
 
-import com.tongcheng.suda.common.BusinessException;
-import com.tongcheng.suda.dto.PricingCommand;
-import com.tongcheng.suda.dto.PricingQuote;
-import com.tongcheng.suda.entity.PricingRule;
-import com.tongcheng.suda.mapper.PricingRuleMapper;
-import org.springframework.stereotype.Service;
+import com.tongcheng.suda.dto.PricingResult;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /**
- * 计价规则维护与计价入口：规则为单行配置，读取与更新都针对固定主键。
+ * 计价服务契约（SPEC F10）。
+ *
+ * <p>由 #12 实现，调用方：下单试算与创建订单（#5）。
+ * 契约冻结，实现方不得改动方法签名与返回字段；如需扩展，先改 SPEC 再改代码。
  */
-@Service
-public class PricingService {
-
-    /** 计价规则表固定只有一行，主键为 1 */
-    private static final Long RULE_ID = 1L;
-
-    private final PricingRuleMapper pricingRuleMapper;
-
-    public PricingService(PricingRuleMapper pricingRuleMapper) {
-        this.pricingRuleMapper = pricingRuleMapper;
-    }
-
-    public PricingRule getRule() {
-        PricingRule rule = pricingRuleMapper.selectById(RULE_ID);
-        if (rule == null) {
-            throw new BusinessException("计价规则未初始化");
-        }
-        return rule;
-    }
-
-    public PricingRule updateRule(PricingRule rule) {
-        rule.setId(RULE_ID);
-        pricingRuleMapper.updateById(rule);
-        return getRule();
-    }
+public interface PricingService {
 
     /**
-     * 按当前规则为一次配送计价，供寄件人侧试算与创建订单调用。
+     * 按当前计价规则计算一次配送的费用。
+     *
+     * @param pickupLng   取件经度
+     * @param pickupLat   取件纬度
+     * @param deliveryLng 送达经度
+     * @param deliveryLat 送达纬度
+     * @param weightKg    物品重量（公斤）
+     * @param orderTime   下单时间，用于判断夜间加价
      */
-    public PricingQuote quote(PricingCommand command) {
-        return PricingCalculator.quote(getRule(), command);
-    }
+    PricingResult calculate(BigDecimal pickupLng, BigDecimal pickupLat,
+                            BigDecimal deliveryLng, BigDecimal deliveryLat,
+                            BigDecimal weightKg, LocalDateTime orderTime);
 }

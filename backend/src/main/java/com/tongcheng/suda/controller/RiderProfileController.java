@@ -1,7 +1,7 @@
 package com.tongcheng.suda.controller;
 
-import com.tongcheng.suda.common.CurrentUser;
 import com.tongcheng.suda.common.Result;
+import com.tongcheng.suda.common.UserContext;
 import com.tongcheng.suda.dto.AcceptSwitchRequest;
 import com.tongcheng.suda.dto.IncomeSummary;
 import com.tongcheng.suda.dto.RiderOverview;
@@ -11,13 +11,12 @@ import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 骑手工作台接口：我的收入、骑手资料、接单开关。
- * 登录态尚未由账号模块提供，暂时以 X-User-Id 请求头标识当前骑手。
+ * 骑手工作台接口：首页数字卡片、我的收入、骑手资料与接单开关。
+ * 当前骑手由 JWT 拦截器解析后放入 UserContext。
  */
 @RestController
 @RequestMapping("/rider")
@@ -30,24 +29,23 @@ public class RiderProfileController {
     }
 
     @GetMapping("/overview")
-    public Result<RiderOverview> overview(@RequestHeader(value = "X-User-Id", required = false) Long userId) {
-        return Result.success(riderProfileService.overview(CurrentUser.require(userId)));
+    public Result<RiderOverview> overview() {
+        return Result.success(riderProfileService.overview(UserContext.requireUserId()));
     }
 
     @GetMapping("/income")
-    public Result<IncomeSummary> income(@RequestHeader(value = "X-User-Id", required = false) Long userId) {
-        return Result.success(riderProfileService.income(CurrentUser.require(userId)));
+    public Result<IncomeSummary> income() {
+        return Result.success(riderProfileService.income(UserContext.requireUserId()));
     }
 
     @GetMapping("/profile")
-    public Result<RiderProfileView> profile(@RequestHeader(value = "X-User-Id", required = false) Long userId) {
-        return Result.success(riderProfileService.profile(CurrentUser.require(userId)));
+    public Result<RiderProfileView> profile() {
+        return Result.success(riderProfileService.profile(UserContext.requireUserId()));
     }
 
     @PutMapping("/accept-switch")
-    public Result<RiderProfileView> switchAccept(
-            @RequestHeader(value = "X-User-Id", required = false) Long userId,
-            @Valid @RequestBody AcceptSwitchRequest request) {
-        return Result.success(riderProfileService.switchAccept(CurrentUser.require(userId), request.getEnabled()));
+    public Result<RiderProfileView> switchAccept(@Valid @RequestBody AcceptSwitchRequest request) {
+        return Result.success(riderProfileService.switchAccept(UserContext.requireUserId(),
+                request.getEnabled()));
     }
 }

@@ -9,10 +9,34 @@ const routes = [
     meta: { title: '登录' }
   },
   {
+    path: '/register',
+    name: 'Register',
+    component: () => import('@/views/register/index.vue'),
+    meta: { title: '注册' }
+  },
+  {
     path: '/sender',
     name: 'SenderHome',
     component: () => import('@/views/sender/home.vue'),
     meta: { title: '寄件人端', role: 'USER' }
+  },
+  {
+    path: '/sender/address',
+    name: 'SenderAddress',
+    component: () => import('@/views/sender/address.vue'),
+    meta: { title: '地址簿', role: 'USER' }
+  },
+  {
+    path: '/sender/orders',
+    name: 'SenderOrders',
+    component: () => import('@/views/sender/orders.vue'),
+    meta: { title: '我的订单', role: 'USER' }
+  },
+  {
+    path: '/sender/create',
+    name: 'SenderCreateOrder',
+    component: () => import('@/views/sender/create-order.vue'),
+    meta: { title: '立即下单', role: 'USER' }
   },
   {
     path: '/rider',
@@ -68,6 +92,12 @@ const routes = [
     component: () => import('@/views/admin/stats.vue'),
     meta: { title: '统计报表', role: 'ADMIN' }
   },
+  {
+    path: '/admin/riders',
+    name: 'AdminRiderAudit',
+    component: () => import('@/views/admin/rider-audit.vue'),
+    meta: { title: '骑手审核', role: 'ADMIN' }
+  },
   { path: '/', redirect: '/login' },
   { path: '/:pathMatch(.*)*', redirect: '/login' }
 ]
@@ -80,7 +110,7 @@ const router = createRouter({
 // 登录与角色守卫：未登录回登录页，角色不匹配回自己的首页
 router.beforeEach((to) => {
   document.title = to.meta.title ? `${to.meta.title} - 同城速送` : '同城速送平台'
-  if (to.path === '/login') return true
+  if (to.path === '/login' || to.path === '/register') return true
 
   const token = localStorage.getItem('token')
   const role = localStorage.getItem('role')

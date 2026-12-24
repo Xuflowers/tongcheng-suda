@@ -1,17 +1,15 @@
 package com.tongcheng.suda.common;
 
+import lombok.AllArgsConstructor;
+import lombok.Data;
+
 /**
- * 当前登录账号解析：登录态由账号模块（token）提供，接入前以请求头标识。
+ * 当前登录用户，由 JWT 拦截器解析后放入线程上下文。
  */
-public final class CurrentUser {
+@Data
+@AllArgsConstructor
+public class CurrentUser {
 
-    private CurrentUser() {
-    }
-
-    public static Long require(Long userId) {
-        if (userId == null) {
-            throw new BusinessException(401, "请先登录");
-        }
-        return userId;
-    }
+    private Long id;
+    private String role;
 }

@@ -3,7 +3,7 @@
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.tongcheng.suda.mapper.DeliveryOrderMapper">
 
-    <resultMap id="deliveryOrderResultMap" type="com.tongcheng.suda.entity.DeliveryOrder">
+    <resultMap id="orderResultMap" type="com.tongcheng.suda.entity.DeliveryOrder">
         <id property="id" column="id"/>
         <result property="orderNo" column="order_no"/>
         <result property="senderId" column="sender_id"/>
@@ -21,22 +21,156 @@
         <result property="itemType" column="item_type"/>
         <result property="itemWeight" column="item_weight"/>
         <result property="itemRemark" column="item_remark"/>
+        <result property="itemPhoto" column="item_photo"/>
         <result property="distance" column="distance"/>
+        <result property="baseFee" column="base_fee"/>
+        <result property="distanceFee" column="distance_fee"/>
+        <result property="weightFee" column="weight_fee"/>
+        <result property="nightFee" column="night_fee"/>
         <result property="totalFee" column="total_fee"/>
         <result property="payStatus" column="pay_status"/>
+        <result property="payTime" column="pay_time"/>
+        <result property="refundAmount" column="refund_amount"/>
         <result property="status" column="status"/>
         <result property="signCode" column="sign_code"/>
+        <result property="cancelReason" column="cancel_reason"/>
         <result property="acceptTime" column="accept_time"/>
+        <result property="pickupTime" column="pickup_time"/>
+        <result property="signTime" column="sign_time"/>
+        <result property="finishTime" column="finish_time"/>
         <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
     </resultMap>
 
     <sql id="baseColumns">
         id, order_no, sender_id, rider_id,
         pickup_contact_name, pickup_contact_phone, pickup_address, pickup_longitude, pickup_latitude,
         delivery_contact_name, delivery_contact_phone, delivery_address, delivery_longitude, delivery_latitude,
-        item_type, item_weight, item_remark, distance, total_fee,
-        pay_status, status, sign_code, accept_time, create_time
+        item_type, item_weight, item_remark, item_photo,
+        distance, base_fee, distance_fee, weight_fee, night_fee, total_fee,
+        pay_status, pay_time, refund_amount,
+        status, sign_code, cancel_reason,
+        accept_time, pickup_time, sign_time, finish_time, create_time, update_time
     </sql>
+
+    <insert id="insert" parameterType="com.tongcheng.suda.entity.DeliveryOrder"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO delivery_order (
+            order_no, sender_id, rider_id,
+            pickup_contact_name, pickup_contact_phone, pickup_address, pickup_longitude, pickup_latitude,
+            delivery_contact_name, delivery_contact_phone, delivery_address, delivery_longitude, delivery_latitude,
+            item_type, item_weight, item_remark, item_photo,
+            distance, base_fee, distance_fee, weight_fee, night_fee, total_fee,
+            pay_status, refund_amount, status, sign_code, cancel_reason
+        ) VALUES (
+            #{orderNo}, #{senderId}, #{riderId},
+            #{pickupContactName}, #{pickupContactPhone}, #{pickupAddress}, #{pickupLongitude}, #{pickupLatitude},
+            #{deliveryContactName}, #{deliveryContactPhone}, #{deliveryAddress}, #{deliveryLongitude}, #{deliveryLatitude},
+            #{itemType}, #{itemWeight}, #{itemRemark}, #{itemPhoto},
+            #{distance}, #{baseFee}, #{distanceFee}, #{weightFee}, #{nightFee}, #{totalFee},
+            #{payStatus}, #{refundAmount}, #{status}, #{signCode}, #{cancelReason}
+        )
+    </insert>
+
+    <select id="selectById" resultMap="orderResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM delivery_order
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByOrderNo" resultMap="orderResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM delivery_order
+        WHERE order_no = #{orderNo}
+    </select>
+
+    <select id="countByOrderNo" resultType="int">
+        SELECT COUNT(*) FROM delivery_order WHERE order_no = #{orderNo}
+    </select>
+
+    <update id="markPaid">
+        UPDATE delivery_order
+        SET pay_status = 'PAID', pay_time = #{payTime}
+        WHERE id = #{id} AND pay_status = 'UNPAID'
+    </update>
+
+    <update id="markCancelled">
+        UPDATE delivery_order
+        SET status = 'CANCELLED',
+            refund_amount = #{refundAmount},
+            cancel_reason = #{cancelReason},
+            finish_time = #{finishTime}
+        WHERE id = #{id} AND status = 'WAITING_ACCEPT'
+    </update>
+    <sql id="senderWhere">
+        <where>
+            AND o.sender_id = #{senderId}
+            <if test="query.status != null and query.status != ''">
+                AND o.status = #{query.status}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectBySender" resultType="com.tongcheng.suda.vo.OrderListVO">
+        SELECT o.id            AS id,
+               o.order_no      AS orderNo,
+               o.pickup_address AS pickupAddress,
+               o.delivery_address AS deliveryAddress,
+               o.item_type     AS itemType,
+               o.item_weight   AS itemWeight,
+               o.total_fee     AS totalFee,
+               o.pay_status    AS payStatus,
+               o.status        AS status,
+               o.create_time   AS createTime
+        FROM delivery_order o
+        <include refid="senderWhere"/>
+        ORDER BY o.id DESC
+        LIMIT #{query.offset}, #{query.limit}
+    </select>
+
+    <select id="countBySender" resultType="long">
+        SELECT COUNT(*)
+        FROM delivery_order o
+        <include refid="senderWhere"/>
+    </select>
+
+    <select id="selectDetailById" resultType="com.tongcheng.suda.vo.OrderDetailVO">
+        SELECT o.id                        AS id,
+               o.order_no                  AS orderNo,
+               o.status                    AS status,
+               o.pay_status                AS payStatus,
+               o.pay_time                  AS payTime,
+               o.refund_amount             AS refundAmount,
+               o.cancel_reason             AS cancelReason,
+               o.pickup_contact_name       AS pickupContactName,
+               o.pickup_contact_phone      AS pickupContactPhone,
+               o.pickup_address            AS pickupAddress,
+               o.delivery_contact_name     AS deliveryContactName,
+               o.delivery_contact_phone    AS deliveryContactPhone,
+               o.delivery_address          AS deliveryAddress,
+               o.item_type                 AS itemType,
+               o.item_weight               AS itemWeight,
+               o.item_remark               AS itemRemark,
+               o.item_photo                AS itemPhoto,
+               o.distance                  AS distance,
+               o.base_fee                  AS baseFee,
+               o.distance_fee              AS distanceFee,
+               o.weight_fee                AS weightFee,
+               o.night_fee                 AS nightFee,
+               o.total_fee                 AS totalFee,
+               o.sign_code                 AS signCode,
+               o.rider_id                  AS riderId,
+               r.nickname                  AS riderName,
+               r.phone                     AS riderPhone,
+               o.create_time               AS createTime,
+               o.accept_time               AS acceptTime,
+               o.pickup_time               AS pickupTime,
+               o.sign_time                 AS signTime
+        FROM delivery_order o
+        LEFT JOIN user r ON r.id = o.rider_id
+        WHERE o.id = #{id}
+    </select>
+    <!-- ===== 骑手侧：抢单大厅、抢单、取件、签收、放弃、工作台与超时关闭 ===== -->
 
     <sql id="poolCondition">
         WHERE status = 'WAITING_ACCEPT' AND pay_status = 'PAID' AND rider_id IS NULL
@@ -47,7 +181,7 @@
         <include refid="poolCondition"/>
     </select>
 
-    <select id="selectPool" resultMap="deliveryOrderResultMap">
+    <select id="selectPool" resultMap="orderResultMap">
         SELECT <include refid="baseColumns"/>
         FROM delivery_order
         <include refid="poolCondition"/>
@@ -56,12 +190,6 @@
             <otherwise>ORDER BY create_time DESC, id DESC</otherwise>
         </choose>
         LIMIT #{offset}, #{size}
-    </select>
-
-    <select id="selectById" resultMap="deliveryOrderResultMap">
-        SELECT <include refid="baseColumns"/>
-        FROM delivery_order
-        WHERE id = #{id}
     </select>
 
     <select id="selectRiderOrderDetail" resultType="com.tongcheng.suda.dto.RiderOrderDetail">
@@ -118,7 +246,7 @@
         <include refid="riderOrdersCondition"/>
     </select>
 
-    <select id="selectByRider" resultMap="deliveryOrderResultMap">
+    <select id="selectByRider" resultMap="orderResultMap">
         SELECT <include refid="baseColumns"/>
         FROM delivery_order
         <include refid="riderOrdersCondition"/>

@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import com.jayway.jsonpath.JsonPath;
+import com.tongcheng.suda.common.JwtUtil;
 
 import java.util.Arrays;
 import java.util.List;
@@ -40,6 +41,9 @@ class RiderGrabConcurrencyTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    private JwtUtil jwtUtil;
+
     @Test
     @DisplayName("两名骑手同时抢同一订单时只有一人成功")
     void onlyOneRiderWinsConcurrentGrab() throws Exception {
@@ -67,7 +71,8 @@ class RiderGrabConcurrencyTest {
         return () -> {
             latch.await();
             MvcResult result = mockMvc.perform(post("/rider/orders/9101/accept")
-                    .header("X-User-Id", riderId)).andReturn();
+                    .header("Authorization", "Bearer " + jwtUtil.generate(Long.valueOf(riderId), "RIDER")))
+                    .andReturn();
             return JsonPath.read(result.getResponse().getContentAsString(), "$.code");
         };
     }

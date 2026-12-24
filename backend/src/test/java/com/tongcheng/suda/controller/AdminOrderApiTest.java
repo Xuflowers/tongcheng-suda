@@ -1,5 +1,6 @@
 package com.tongcheng.suda.controller;
 
+import com.tongcheng.suda.common.JwtUtil;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,10 +28,18 @@ class AdminOrderApiTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private JwtUtil jwtUtil;
+
+    /** 登录态由 JWT 拦截器校验，这里按管理员角色签发测试令牌 */
+    private String bearer(String userId) {
+        return "Bearer " + jwtUtil.generate(Long.valueOf(userId), "ADMIN");
+    }
+
     @Test
     @DisplayName("订单列表默认按下单时间倒序分页，并带寄件人手机号与骑手姓名")
     void listOrdersWithSenderPhoneAndRiderName() throws Exception {
-        mockMvc.perform(get("/admin/orders").header("X-User-Id", ADMIN_ID))
+        mockMvc.perform(get("/admin/orders").header("Authorization", bearer(ADMIN_ID)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.total").value(6))
@@ -44,7 +53,7 @@ class AdminOrderApiTest {
     @Test
     @DisplayName("订单列表按状态筛选")
     void filterOrdersByStatus() throws Exception {
-        mockMvc.perform(get("/admin/orders").param("status", "SIGNED").header("X-User-Id", ADMIN_ID))
+        mockMvc.perform(get("/admin/orders").param("status", "SIGNED").header("Authorization", bearer(ADMIN_ID)))
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.total").value(1))
                 .andExpect(jsonPath("$.data.list[0].orderNo").value("TC9402"))
@@ -55,11 +64,11 @@ class AdminOrderApiTest {
     @DisplayName("订单列表按寄件人手机号筛选")
     void filterOrdersBySenderPhone() throws Exception {
         mockMvc.perform(get("/admin/orders").param("senderPhone", "13900009501")
-                        .header("X-User-Id", ADMIN_ID))
+                        .header("Authorization", bearer(ADMIN_ID)))
                 .andExpect(jsonPath("$.data.total").value(6));
 
         mockMvc.perform(get("/admin/orders").param("senderPhone", "13900000000")
-                        .header("X-User-Id", ADMIN_ID))
+                        .header("Authorization", bearer(ADMIN_ID)))
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.total").value(0))
                 .andExpect(jsonPath("$.data.list.length()").value(0));
@@ -68,7 +77,7 @@ class AdminOrderApiTest {
     @Test
     @DisplayName("订单列表按骑手筛选")
     void filterOrdersByRider() throws Exception {
-        mockMvc.perform(get("/admin/orders").param("riderId", "9503").header("X-User-Id", ADMIN_ID))
+        mockMvc.perform(get("/admin/orders").param("riderId", "9503").header("Authorization", bearer(ADMIN_ID)))
                 .andExpect(jsonPath("$.data.total").value(1))
                 .andExpect(jsonPath("$.data.list[0].orderNo").value("TC9403"));
     }
@@ -78,7 +87,7 @@ class AdminOrderApiTest {
     void filterOrdersByCreateDateRange() throws Exception {
         mockMvc.perform(get("/admin/orders")
                         .param("startDate", "2026-12-21").param("endDate", "2026-12-21")
-                        .header("X-User-Id", ADMIN_ID))
+                        .header("Authorization", bearer(ADMIN_ID)))
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.total").value(2))
                 .andExpect(jsonPath("$.data.list[0].orderNo").value("TC9402"))
@@ -89,7 +98,7 @@ class AdminOrderApiTest {
     @DisplayName("订单列表支持分页")
     void listOrdersWithPagination() throws Exception {
         mockMvc.perform(get("/admin/orders").param("page", "2").param("size", "2")
-                        .header("X-User-Id", ADMIN_ID))
+                        .header("Authorization", bearer(ADMIN_ID)))
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.total").value(6))
                 .andExpect(jsonPath("$.data.list.length()").value(2))
@@ -101,7 +110,7 @@ class AdminOrderApiTest {
     void invalidDateRangeReturnsBadRequest() throws Exception {
         mockMvc.perform(get("/admin/orders")
                         .param("startDate", "2026-12-22").param("endDate", "2026-12-21")
-                        .header("X-User-Id", ADMIN_ID))
+                        .header("Authorization", bearer(ADMIN_ID)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(400))
                 .andExpect(jsonPath("$.message").value("开始日期不能晚于结束日期"));
@@ -110,7 +119,7 @@ class AdminOrderApiTest {
     @Test
     @DisplayName("订单详情返回计价明细、各节点时间、寄件人手机号与骑手姓名")
     void orderDetailContainsPricingAndTimes() throws Exception {
-        mockMvc.perform(get("/admin/orders/9402").header("X-User-Id", ADMIN_ID))
+        mockMvc.perform(get("/admin/orders/9402").header("Authorization", bearer(ADMIN_ID)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.orderNo").value("TC9402"))
@@ -135,7 +144,7 @@ class AdminOrderApiTest {
     @Test
     @DisplayName("骑手 ID 填了非数字时按参数错误返回 400，而不是系统异常")
     void invalidRiderIdReturnsBadRequest() throws Exception {
-        mockMvc.perform(get("/admin/orders").param("riderId", "abc").header("X-User-Id", ADMIN_ID))
+        mockMvc.perform(get("/admin/orders").param("riderId", "abc").header("Authorization", bearer(ADMIN_ID)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(400))
                 .andExpect(jsonPath("$.message").value("参数格式不正确：riderId"));
@@ -144,7 +153,7 @@ class AdminOrderApiTest {
     @Test
     @DisplayName("订单详情不存在时返回 404")
     void missingOrderDetailReturnsNotFound() throws Exception {
-        mockMvc.perform(get("/admin/orders/999999").header("X-User-Id", ADMIN_ID))
+        mockMvc.perform(get("/admin/orders/999999").header("Authorization", bearer(ADMIN_ID)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(404))
                 .andExpect(jsonPath("$.message").value("订单不存在"));

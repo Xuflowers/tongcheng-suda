@@ -4,8 +4,11 @@
       <template #title>退出登录</template>
     </el-page-header>
     <el-card class="placeholder-card">
-      <h2>平台管理后台</h2>
-      <el-alert type="success" :closable="false" title="订单监控、计价规则与统计报表已开放；骑手审核与账号管理由寄件侧模块接入后开放" />
+      <div class="card-head">
+        <h2>平台管理后台</h2>
+        <el-button type="primary" @click="$router.push('/admin/riders')">骑手审核</el-button>
+      </div>
+      <el-alert type="success" :closable="false" title="计价规则、订单监控、统计报表与骑手审核均已开放" />
       <el-row :gutter="16" class="module-list">
         <el-col :span="8" v-for="m in modules" :key="m.name">
           <el-card
@@ -45,6 +48,7 @@ function logout() {
 
 <style scoped>
 .placeholder-card { margin-top: 20px; }
+.card-head { display: flex; align-items: center; justify-content: space-between; }
 .module-list { margin-top: 20px; }
 .module-card { text-align: center; color: #606266; }
 .module-card.is-clickable { cursor: pointer; }

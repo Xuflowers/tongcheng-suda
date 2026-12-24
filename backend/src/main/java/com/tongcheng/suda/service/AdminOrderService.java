@@ -1,9 +1,9 @@
 package com.tongcheng.suda.service;
 
 import com.tongcheng.suda.common.BusinessException;
+import com.tongcheng.suda.common.PageResult;
 import com.tongcheng.suda.dto.AdminOrderDetail;
 import com.tongcheng.suda.dto.AdminOrderRow;
-import com.tongcheng.suda.dto.PageResult;
 import com.tongcheng.suda.mapper.AdminOrderMapper;
 import org.springframework.stereotype.Service;
 

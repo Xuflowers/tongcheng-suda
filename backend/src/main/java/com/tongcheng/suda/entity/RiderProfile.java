@@ -5,7 +5,7 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 /**
- * 骑手资质：与账号一对一的扩展表，审核状态与接单开关共同决定骑手能否抢单。
+ * 骑手资质实体，对应 rider_profile 表，与账号表 1:1。
  */
 @Data
 public class RiderProfile {
@@ -15,15 +15,11 @@ public class RiderProfile {
     private String realName;
     private String idCard;
     private String healthCertNo;
-
-    /** 审核状态：PENDING 待审核 / APPROVED 已通过 / REJECTED 已驳回 */
+    /** PENDING 待审核 / APPROVED 已通过 / REJECTED 已驳回 */
     private String auditStatus;
-
     private String auditRemark;
-
-    /** 接单开关：1 开启，0 关闭 */
+    /** 1 开启接单，0 暂停接单 */
     private Integer acceptEnabled;
-
     private Integer acceptCount;
     private Integer violationCount;
     private LocalDateTime createTime;

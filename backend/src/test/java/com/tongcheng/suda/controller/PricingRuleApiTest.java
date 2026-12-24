@@ -1,5 +1,6 @@
 package com.tongcheng.suda.controller;
 
+import com.tongcheng.suda.common.JwtUtil;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -33,10 +34,18 @@ class PricingRuleApiTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private JwtUtil jwtUtil;
+
+    /** 登录态由 JWT 拦截器校验，这里按管理员角色签发测试令牌 */
+    private String bearer(String userId) {
+        return "Bearer " + jwtUtil.generate(Long.valueOf(userId), "ADMIN");
+    }
+
     @Test
     @DisplayName("平台管理员可以读到建表脚本预置的计价规则")
     void adminCanReadPricingRule() throws Exception {
-        mockMvc.perform(get("/admin/pricing").header("X-User-Id", ADMIN_ID))
+        mockMvc.perform(get("/admin/pricing").header("Authorization", bearer(ADMIN_ID)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.baseFee").value(6.00))
@@ -65,7 +74,7 @@ class PricingRuleApiTest {
                 }
                 """;
 
-        mockMvc.perform(put("/admin/pricing").header("X-User-Id", ADMIN_ID)
+        mockMvc.perform(put("/admin/pricing").header("Authorization", bearer(ADMIN_ID))
                         .contentType(APPLICATION_JSON).content(body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
@@ -73,7 +82,7 @@ class PricingRuleApiTest {
                 .andExpect(jsonPath("$.data.nightStart").value("23:00"))
                 .andExpect(jsonPath("$.data.nightEnd").value("05:30"));
 
-        mockMvc.perform(get("/admin/pricing").header("X-User-Id", ADMIN_ID))
+        mockMvc.perform(get("/admin/pricing").header("Authorization", bearer(ADMIN_ID)))
                 .andExpect(jsonPath("$.data.baseFee").value(8.50))
                 .andExpect(jsonPath("$.data.baseDistance").value(4.00))
                 .andExpect(jsonPath("$.data.perKmFee").value(2.50))
@@ -106,12 +115,12 @@ class PricingRuleApiTest {
     })
     @DisplayName("平台管理员提交非法计价参数时被拒绝，且原有规则不变")
     void invalidPricingRuleIsRejected(String body) throws Exception {
-        mockMvc.perform(put("/admin/pricing").header("X-User-Id", ADMIN_ID)
+        mockMvc.perform(put("/admin/pricing").header("Authorization", bearer(ADMIN_ID))
                         .contentType(APPLICATION_JSON).content(body))
                 .andExpect(jsonPath("$.code").value(400))
                 .andExpect(jsonPath("$.message").isNotEmpty());
 
-        mockMvc.perform(get("/admin/pricing").header("X-User-Id", ADMIN_ID))
+        mockMvc.perform(get("/admin/pricing").header("Authorization", bearer(ADMIN_ID)))
                 .andExpect(jsonPath("$.data.baseFee").value(6.00))
                 .andExpect(jsonPath("$.data.baseDistance").value(3.00));
     }
