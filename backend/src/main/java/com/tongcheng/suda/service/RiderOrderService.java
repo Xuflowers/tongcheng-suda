@@ -1,6 +1,7 @@
 package com.tongcheng.suda.service;
 
 import com.tongcheng.suda.common.BusinessException;
+import com.tongcheng.suda.dto.OrderSummary;
 import com.tongcheng.suda.dto.PageResult;
 import com.tongcheng.suda.entity.DeliveryOrder;
 import com.tongcheng.suda.entity.RiderProfile;
@@ -29,19 +30,22 @@ public class RiderOrderService {
         this.riderProfileMapper = riderProfileMapper;
     }
 
-    public PageResult<DeliveryOrder> pool(int page, int size, String sort) {
+    public PageResult<OrderSummary> pool(int page, int size, String sort) {
         int safePage = Math.max(page, 1);
         int safeSize = Math.min(Math.max(size, 1), PAGE_SIZE_LIMIT);
         long total = deliveryOrderMapper.countPool();
-        List<DeliveryOrder> list = total == 0
+        List<OrderSummary> list = total == 0
                 ? List.of()
                 : deliveryOrderMapper.selectPool((safePage - 1) * safeSize, safeSize,
-                        "distance".equals(sort) ? "distance" : "createTime");
+                        "distance".equals(sort) ? "distance" : "createTime")
+                .stream()
+                .map(this::toSummary)
+                .toList();
         return PageResult.of(total, list);
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public DeliveryOrder accept(Long orderId, Long riderId) {
+    public OrderSummary accept(Long orderId, Long riderId) {
         RiderProfile profile = riderProfileMapper.selectByUserId(riderId);
         if (profile == null || !AUDIT_APPROVED.equals(profile.getAuditStatus())) {
             throw new BusinessException(403, "骑手资质未通过审核，暂时不能抢单");
@@ -55,6 +59,22 @@ public class RiderOrderService {
             throw new BusinessException(409, "手慢了，订单已被接走");
         }
         riderProfileMapper.incrementAcceptCount(riderId);
-        return deliveryOrderMapper.selectById(orderId);
+        return toSummary(deliveryOrderMapper.selectById(orderId));
+    }
+
+    private OrderSummary toSummary(DeliveryOrder order) {
+        OrderSummary summary = new OrderSummary();
+        summary.setId(order.getId());
+        summary.setOrderNo(order.getOrderNo());
+        summary.setPickupAddress(order.getPickupAddress());
+        summary.setDeliveryAddress(order.getDeliveryAddress());
+        summary.setItemType(order.getItemType());
+        summary.setItemWeight(order.getItemWeight());
+        summary.setDistance(order.getDistance());
+        summary.setTotalFee(order.getTotalFee());
+        summary.setStatus(order.getStatus());
+        summary.setRiderId(order.getRiderId());
+        summary.setCreateTime(order.getCreateTime());
+        return summary;
     }
 }

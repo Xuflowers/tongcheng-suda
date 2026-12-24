@@ -2,8 +2,8 @@ package com.tongcheng.suda.controller;
 
 import com.tongcheng.suda.common.BusinessException;
 import com.tongcheng.suda.common.Result;
+import com.tongcheng.suda.dto.OrderSummary;
 import com.tongcheng.suda.dto.PageResult;
-import com.tongcheng.suda.entity.DeliveryOrder;
 import com.tongcheng.suda.service.RiderOrderService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,7 +28,7 @@ public class RiderOrderController {
     }
 
     @GetMapping("/pool")
-    public Result<PageResult<DeliveryOrder>> pool(
+    public Result<PageResult<OrderSummary>> pool(
             @RequestHeader(value = "X-User-Id", required = false) Long userId,
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
@@ -38,8 +38,8 @@ public class RiderOrderController {
     }
 
     @PostMapping("/{id}/accept")
-    public Result<DeliveryOrder> accept(@RequestHeader(value = "X-User-Id", required = false) Long userId,
-                                        @PathVariable("id") Long orderId) {
+    public Result<OrderSummary> accept(@RequestHeader(value = "X-User-Id", required = false) Long userId,
+                                       @PathVariable("id") Long orderId) {
         return Result.success(riderOrderService.accept(orderId, requireLogin(userId)));
     }
 

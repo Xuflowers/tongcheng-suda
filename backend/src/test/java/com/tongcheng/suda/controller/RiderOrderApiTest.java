@@ -42,7 +42,9 @@ class RiderOrderApiTest {
                 .andExpect(jsonPath("$.data.total").value(1))
                 .andExpect(jsonPath("$.data.list[0].orderNo").value("TC9101"))
                 .andExpect(jsonPath("$.data.list[0].totalFee").value(6.00))
-                .andExpect(jsonPath("$.data.list[0].distance").value(1.45));
+                .andExpect(jsonPath("$.data.list[0].distance").value(1.45))
+                .andExpect(jsonPath("$.data.list[0].signCode").doesNotExist())
+                .andExpect(jsonPath("$.data.list[0].pickupContactPhone").doesNotExist());
     }
 
     @Test
