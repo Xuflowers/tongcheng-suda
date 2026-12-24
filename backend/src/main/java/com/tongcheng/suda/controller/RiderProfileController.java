@@ -4,6 +4,7 @@ import com.tongcheng.suda.common.CurrentUser;
 import com.tongcheng.suda.common.Result;
 import com.tongcheng.suda.dto.AcceptSwitchRequest;
 import com.tongcheng.suda.dto.IncomeSummary;
+import com.tongcheng.suda.dto.RiderOverview;
 import com.tongcheng.suda.dto.RiderProfileView;
 import com.tongcheng.suda.service.RiderProfileService;
 import jakarta.validation.Valid;
@@ -26,6 +27,11 @@ public class RiderProfileController {
 
     public RiderProfileController(RiderProfileService riderProfileService) {
         this.riderProfileService = riderProfileService;
+    }
+
+    @GetMapping("/overview")
+    public Result<RiderOverview> overview(@RequestHeader(value = "X-User-Id", required = false) Long userId) {
+        return Result.success(riderProfileService.overview(CurrentUser.require(userId)));
     }
 
     @GetMapping("/income")

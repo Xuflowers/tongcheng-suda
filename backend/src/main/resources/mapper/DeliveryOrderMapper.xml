@@ -126,6 +126,15 @@
         LIMIT #{offset}, #{size}
     </select>
 
+    <select id="countSignedBetween" resultType="long">
+        SELECT COUNT(*)
+        FROM delivery_order
+        WHERE rider_id = #{riderId}
+          AND status = 'SIGNED'
+          AND sign_time &gt;= #{startTime}
+          AND sign_time &lt; #{endTime}
+    </select>
+
     <update id="abandonById">
         UPDATE delivery_order
         SET rider_id    = NULL,

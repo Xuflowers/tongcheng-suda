@@ -316,4 +316,33 @@ class RiderOrderApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(401));
     }
+
+    @Test
+    @DisplayName("骑手首页数字卡片统计待取件、配送中与今日已完成")
+    void riderOverviewCountsWorkload() throws Exception {
+        mockMvc.perform(get("/rider/overview").header("X-User-Id", RIDER_ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.toPickup").value(1))
+                .andExpect(jsonPath("$.data.delivering").value(1))
+                .andExpect(jsonPath("$.data.todaySigned").value(1));
+    }
+
+    @Test
+    @DisplayName("待审核骑手也能查看首页卡片，数字为零")
+    void pendingRiderSeesZeroOverview() throws Exception {
+        mockMvc.perform(get("/rider/overview").header("X-User-Id", "9002"))
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.toPickup").value(0))
+                .andExpect(jsonPath("$.data.delivering").value(0))
+                .andExpect(jsonPath("$.data.todaySigned").value(0));
+    }
+
+    @Test
+    @DisplayName("非骑手账号不能查看骑手首页卡片")
+    void senderCannotSeeRiderOverview() throws Exception {
+        mockMvc.perform(get("/rider/overview").header("X-User-Id", "9003"))
+                .andExpect(jsonPath("$.code").value(403))
+                .andExpect(jsonPath("$.message").value("当前账号不是骑手账号"));
+    }
 }

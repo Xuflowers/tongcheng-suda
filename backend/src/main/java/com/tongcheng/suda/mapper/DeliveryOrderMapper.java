@@ -42,6 +42,10 @@ public interface DeliveryOrderMapper {
     List<DeliveryOrder> selectByRider(@Param("riderId") Long riderId, @Param("status") String status,
                                       @Param("offset") int offset, @Param("size") int size);
 
+    /** 骑手在指定时间区间内签收的订单数，用于首页"今日已完成" */
+    long countSignedBetween(@Param("riderId") Long riderId, @Param("startTime") LocalDateTime startTime,
+                            @Param("endTime") LocalDateTime endTime);
+
     /** 放弃接单：已接单且未取件时退回待接单，清空骑手与接单时间 */
     int abandonById(@Param("id") Long id, @Param("riderId") Long riderId);
 

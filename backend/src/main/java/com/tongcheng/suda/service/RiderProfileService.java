@@ -2,6 +2,7 @@ package com.tongcheng.suda.service;
 
 import com.tongcheng.suda.common.BusinessException;
 import com.tongcheng.suda.dto.IncomeSummary;
+import com.tongcheng.suda.dto.RiderOverview;
 import com.tongcheng.suda.dto.RiderProfileView;
 import com.tongcheng.suda.entity.RiderProfile;
 import com.tongcheng.suda.mapper.DeliveryOrderMapper;
@@ -11,9 +12,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
+import java.time.LocalDate;
 
 /**
- * 骑手工作台：收入、资料与接单开关。收入只统计已签收订单。
+ * 骑手工作台：收入、资料、接单开关与首页数字卡片。收入只统计已签收订单。
  */
 @Service
 public class RiderProfileService {
@@ -22,11 +25,26 @@ public class RiderProfileService {
 
     private final RiderProfileMapper riderProfileMapper;
     private final DeliveryOrderMapper deliveryOrderMapper;
+    private final Clock clock;
 
     public RiderProfileService(RiderProfileMapper riderProfileMapper,
-                               DeliveryOrderMapper deliveryOrderMapper) {
+                               DeliveryOrderMapper deliveryOrderMapper,
+                               Clock clock) {
         this.riderProfileMapper = riderProfileMapper;
         this.deliveryOrderMapper = deliveryOrderMapper;
+        this.clock = clock;
+    }
+
+    public RiderOverview overview(Long riderId) {
+        requireProfile(riderId);
+        LocalDate today = LocalDate.now(clock);
+
+        RiderOverview overview = new RiderOverview();
+        overview.setToPickup(deliveryOrderMapper.countByRider(riderId, "ACCEPTED"));
+        overview.setDelivering(deliveryOrderMapper.countByRider(riderId, "DELIVERING"));
+        overview.setTodaySigned(deliveryOrderMapper.countSignedBetween(riderId,
+                today.atStartOfDay(), today.plusDays(1).atStartOfDay()));
+        return overview;
     }
 
     public IncomeSummary income(Long riderId) {

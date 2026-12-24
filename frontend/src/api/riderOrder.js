@@ -37,6 +37,10 @@ export function fetchIncome() {
   return request.get('/rider/income', { headers: riderHeader() })
 }
 
+export function fetchRiderOverview() {
+  return request.get('/rider/overview', { headers: riderHeader() })
+}
+
 export function fetchProfile() {
   return request.get('/rider/profile', { headers: riderHeader() })
 }
