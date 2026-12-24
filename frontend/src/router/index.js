@@ -9,6 +9,12 @@ const routes = [
     meta: { title: '登录' }
   },
   {
+    path: '/register',
+    name: 'Register',
+    component: () => import('@/views/register/index.vue'),
+    meta: { title: '注册' }
+  },
+  {
     path: '/sender',
     name: 'SenderHome',
     component: () => import('@/views/sender/home.vue'),
@@ -38,7 +44,7 @@ const router = createRouter({
 // 登录与角色守卫：未登录回登录页，角色不匹配回自己的首页
 router.beforeEach((to) => {
   document.title = to.meta.title ? `${to.meta.title} - 同城速送` : '同城速送平台'
-  if (to.path === '/login') return true
+  if (to.path === '/login' || to.path === '/register') return true
 
   const token = localStorage.getItem('token')
   const role = localStorage.getItem('role')
