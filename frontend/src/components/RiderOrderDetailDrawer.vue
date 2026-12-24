@@ -1,74 +1,160 @@
 <template>
   <el-drawer
     :model-value="modelValue"
-    title="订单详情"
-    size="520px"
+    size="560px"
+    append-to-body
     @update:model-value="(value) => emit('update:modelValue', value)"
   >
-    <div v-loading="loading">
+    <template #header>
+      <div class="drawer-title">
+        配送详情
+        <StatusTag v-if="detail" :status="detail.status" />
+      </div>
+    </template>
+
+    <div v-loading="loading" class="drawer-body">
       <template v-if="detail">
-        <el-descriptions title="订单" :column="2" border>
-          <el-descriptions-item label="订单号">{{ detail.orderNo }}</el-descriptions-item>
-          <el-descriptions-item label="状态">{{ statusLabel }}</el-descriptions-item>
-          <el-descriptions-item label="取件联系人">
-            {{ detail.pickupContactName }}（{{ detail.pickupContactPhone }}）
-          </el-descriptions-item>
-          <el-descriptions-item label="收件联系人">
-            {{ detail.deliveryContactName }}（{{ detail.deliveryContactPhone }}）
-          </el-descriptions-item>
-          <el-descriptions-item label="取件地址" :span="2">{{ detail.pickupAddress }}</el-descriptions-item>
-          <el-descriptions-item label="送达地址" :span="2">{{ detail.deliveryAddress }}</el-descriptions-item>
-          <el-descriptions-item label="物品类型">{{ detail.itemType }}</el-descriptions-item>
-          <el-descriptions-item label="重量（公斤）">{{ detail.itemWeight }}</el-descriptions-item>
-          <el-descriptions-item label="物品备注" :span="2">{{ detail.itemRemark || '无' }}</el-descriptions-item>
-        </el-descriptions>
+        <div class="detail-hero">
+          <OrderRoute :pickup="detail.pickupAddress" :delivery="detail.deliveryAddress" />
+          <div class="detail-amount">
+            <span class="text-xs muted">配送费</span>
+            <b class="money">{{ money(detail.totalFee) }}</b>
+          </div>
+        </div>
 
-        <el-descriptions title="计价明细" :column="2" border class="detail-block">
-          <el-descriptions-item label="里程（公里）">{{ detail.distance }}</el-descriptions-item>
-          <el-descriptions-item label="起步价（元）">{{ detail.baseFee }}</el-descriptions-item>
-          <el-descriptions-item label="里程费（元）">{{ detail.distanceFee }}</el-descriptions-item>
-          <el-descriptions-item label="超重费（元）">{{ detail.weightFee }}</el-descriptions-item>
-          <el-descriptions-item label="夜间加价（元）">{{ detail.nightFee }}</el-descriptions-item>
-          <el-descriptions-item label="配送费合计（元）">{{ detail.totalFee }}</el-descriptions-item>
-        </el-descriptions>
+        <section class="detail-section">
+          <p class="detail-section-title">联系人</p>
+          <div class="info-grid">
+            <div class="info-cell">
+              <span>取件联系人</span>
+              <b>{{ detail.pickupContactName }} · {{ detail.pickupContactPhone }}</b>
+            </div>
+            <div class="info-cell">
+              <span>收件联系人</span>
+              <b>{{ detail.deliveryContactName }} · {{ detail.deliveryContactPhone }}</b>
+            </div>
+          </div>
+        </section>
 
-        <el-descriptions title="节点时间" :column="1" border class="detail-block">
-          <el-descriptions-item label="下单时间">{{ formatTime(detail.createTime) }}</el-descriptions-item>
-          <el-descriptions-item label="接单时间">{{ formatTime(detail.acceptTime) }}</el-descriptions-item>
-          <el-descriptions-item label="取件时间">{{ formatTime(detail.pickupTime) }}</el-descriptions-item>
-          <el-descriptions-item label="签收时间">{{ formatTime(detail.signTime) }}</el-descriptions-item>
-          <el-descriptions-item label="取消/关闭时间">{{ formatTime(detail.finishTime) }}</el-descriptions-item>
-        </el-descriptions>
+        <section class="detail-section">
+          <p class="detail-section-title">物品信息</p>
+          <div class="info-grid">
+            <div class="info-cell">
+              <span>物品类型</span>
+              <b>{{ detail.itemType }}</b>
+            </div>
+            <div class="info-cell">
+              <span>重量</span>
+              <b>{{ detail.itemWeight }} kg</b>
+            </div>
+            <div class="info-cell full">
+              <span>物品备注</span>
+              <b>{{ detail.itemRemark || '无' }}</b>
+            </div>
+          </div>
+        </section>
+
+        <section class="detail-section">
+          <p class="detail-section-title">费用明细</p>
+          <div class="fee-table">
+            <div class="kv-row"><span>估算里程</span><span>{{ detail.distance }} km</span></div>
+            <div class="kv-row"><span>起步价</span><span>{{ money(detail.baseFee) }}</span></div>
+            <div class="kv-row"><span>里程费</span><span>{{ money(detail.distanceFee) }}</span></div>
+            <div class="kv-row"><span>超重费</span><span>{{ money(detail.weightFee) }}</span></div>
+            <div class="kv-row"><span>夜间加价</span><span>{{ money(detail.nightFee) }}</span></div>
+            <div class="kv-row total"><span>配送费合计</span><span class="money">{{ money(detail.totalFee) }}</span></div>
+          </div>
+        </section>
+
+        <section class="detail-section">
+          <p class="detail-section-title">状态轨迹</p>
+          <el-timeline>
+            <el-timeline-item :timestamp="formatTime(detail.createTime)" color="#ffb480">
+              寄件人下单
+            </el-timeline-item>
+            <el-timeline-item
+              v-if="detail.acceptTime"
+              :timestamp="formatTime(detail.acceptTime)"
+              color="#ff6a00"
+            >
+              骑手接单
+            </el-timeline-item>
+            <el-timeline-item
+              v-if="detail.pickupTime"
+              :timestamp="formatTime(detail.pickupTime)"
+              color="#f79009"
+            >
+              确认取件，开始配送
+            </el-timeline-item>
+            <el-timeline-item
+              v-if="detail.signTime"
+              :timestamp="formatTime(detail.signTime)"
+              color="#12b76a"
+            >
+              收件人签收，配送完成
+            </el-timeline-item>
+            <el-timeline-item
+              v-if="detail.finishTime && (detail.status === 'CANCELLED' || detail.status === 'CLOSED')"
+              :timestamp="formatTime(detail.finishTime)"
+              color="#98a2b3"
+            >
+              {{ detail.status === 'CANCELLED' ? '寄件人取消订单' : '超时未接单，系统关闭订单' }}
+            </el-timeline-item>
+          </el-timeline>
+        </section>
       </template>
     </div>
   </el-drawer>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import StatusTag from '@/components/StatusTag.vue'
+import OrderRoute from '@/components/OrderRoute.vue'
 
-const props = defineProps({
+defineProps({
   modelValue: { type: Boolean, default: false },
   detail: { type: Object, default: null },
   loading: { type: Boolean, default: false }
 })
 const emit = defineEmits(['update:modelValue'])
 
-const STATUS_LABELS = {
-  ACCEPTED: '已接单',
-  DELIVERING: '配送中',
-  SIGNED: '已签收',
-  CANCELLED: '已取消',
-  CLOSED: '已关闭'
+function money(value) {
+  return Number(value || 0).toFixed(2)
 }
 
-const statusLabel = computed(() => STATUS_LABELS[props.detail?.status] || props.detail?.status || '-')
-
 function formatTime(value) {
-  return value ? value.replace('T', ' ') : '—'
+  return value ? String(value).replace('T', ' ') : '—'
 }
 </script>
 
 <style scoped>
-.detail-block { margin-top: 20px; }
+.drawer-body {
+  min-height: 160px;
+}
+
+.detail-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: #fafbfd;
+  border: 1px solid var(--line);
+}
+
+.detail-hero .route-stack {
+  flex: 1;
+}
+
+.detail-amount {
+  flex: none;
+  text-align: right;
+}
+
+.detail-amount b {
+  display: block;
+  margin-top: 4px;
+  font-size: 22px;
+}
 </style>

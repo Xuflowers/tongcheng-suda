@@ -1,50 +1,75 @@
 <template>
-  <div class="page-container">
-    <el-page-header content="地址簿" @back="$router.push('/sender')" />
+  <AppLayout title="地址簿" subtitle="维护常用取件与收件地址，下单时一键带入">
+    <div class="page-stack">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <p class="panel-title">
+              常用地址
+              <small>{{ list.length }} 条</small>
+            </p>
+            <p class="panel-sub">首个地址自动设为默认；默认地址在列表中置顶</p>
+          </div>
+          <el-button type="primary" :icon="Plus" @click="openCreate">新增地址</el-button>
+        </div>
 
-    <el-card class="main-card">
-      <div class="toolbar">
-        <el-button type="primary" @click="openCreate">新增地址</el-button>
-        <span class="tip">首个地址会自动设为默认；默认地址在地址簿中置顶</span>
-      </div>
+        <div class="panel-body" v-loading="loading">
+          <div v-if="sortedList.length" class="address-grid">
+            <article
+              v-for="item in sortedList"
+              :key="item.id"
+              class="address-card"
+              :class="{ 'is-default': item.isDefault === 1 }"
+            >
+              <div class="address-top">
+                <span class="avatar" :class="{ green: item.isDefault === 1 }">
+                  {{ (item.contactName || '?').slice(0, 1) }}
+                </span>
+                <div class="address-person">
+                  <b>{{ item.contactName }}</b>
+                  <span>{{ item.contactPhone }}</span>
+                </div>
+                <span v-if="item.isDefault === 1" class="chip brand">默认</span>
+              </div>
 
-      <el-table :data="list" v-loading="loading" border stripe>
-        <el-table-column prop="contactName" label="联系人" width="120" />
-        <el-table-column prop="contactPhone" label="联系电话" width="140" />
-        <el-table-column prop="detailAddress" label="详细地址" min-width="240" show-overflow-tooltip />
-        <el-table-column label="经纬度" width="180">
-          <template #default="{ row }">
-            {{ row.longitude }}, {{ row.latitude }}
-          </template>
-        </el-table-column>
-        <el-table-column label="默认" width="90" align="center">
-          <template #default="{ row }">
-            <el-tag v-if="row.isDefault === 1" type="success">默认</el-tag>
-            <span v-else>-</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="220" align="center">
-          <template #default="{ row }">
-            <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
-            <el-button link type="primary" :disabled="row.isDefault === 1" @click="handleSetDefault(row)">
-              设为默认
-            </el-button>
-            <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
-          </template>
-        </el-table-column>
-        <template #empty>
-          <el-empty description="还没有地址，点击「新增地址」添加" />
-        </template>
-      </el-table>
-    </el-card>
+              <p class="address-detail">{{ item.detailAddress }}</p>
 
-    <el-dialog v-model="dialogVisible" :title="form.id ? '编辑地址' : '新增地址'" width="520px">
+              <p class="address-meta">
+                <el-icon><Location /></el-icon>
+                {{ coord(item.longitude) }}, {{ coord(item.latitude) }}
+              </p>
+
+              <div class="address-actions">
+                <el-button link type="primary" @click="openEdit(item)">编辑</el-button>
+                <el-button
+                  link
+                  type="primary"
+                  :disabled="item.isDefault === 1"
+                  @click="handleSetDefault(item)"
+                >
+                  设为默认
+                </el-button>
+                <el-button link type="danger" @click="handleDelete(item)">删除</el-button>
+              </div>
+            </article>
+          </div>
+
+          <div v-else-if="!loading" class="empty-box">
+            <span class="empty-icon"><el-icon><Location /></el-icon></span>
+            <b>还没有保存地址</b>
+            <p>新增取件与收件地址后，下单时可直接带入联系人、电话与经纬度</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <el-dialog v-model="dialogVisible" :title="form.id ? '编辑地址' : '新增地址'" width="520px" append-to-body>
       <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
         <el-form-item label="联系人" prop="contactName">
-          <el-input v-model="form.contactName" maxlength="50" />
+          <el-input v-model="form.contactName" maxlength="50" placeholder="取件 / 收件联系人" />
         </el-form-item>
         <el-form-item label="联系电话" prop="contactPhone">
-          <el-input v-model="form.contactPhone" maxlength="11" />
+          <el-input v-model="form.contactPhone" maxlength="11" placeholder="11 位手机号" />
         </el-form-item>
         <el-form-item label="详细地址" prop="detailAddress">
           <el-input v-model="form.detailAddress" type="textarea" :rows="2" maxlength="200" show-word-limit />
@@ -64,12 +89,14 @@
         <el-button type="primary" :loading="submitting" @click="handleSubmit">保存</el-button>
       </template>
     </el-dialog>
-  </div>
+  </AppLayout>
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { Location, Plus } from '@element-plus/icons-vue'
+import AppLayout from '@/components/AppLayout.vue'
 import {
   createAddress,
   deleteAddress,
@@ -83,6 +110,10 @@ const loading = ref(false)
 const submitting = ref(false)
 const dialogVisible = ref(false)
 const formRef = ref()
+
+const sortedList = computed(() =>
+  [...list.value].sort((a, b) => (b.isDefault === 1 ? 1 : 0) - (a.isDefault === 1 ? 1 : 0))
+)
 
 const emptyForm = () => ({
   id: null,
@@ -107,6 +138,10 @@ const rules = {
   latitude: [{ required: true, message: '请输入纬度', trigger: 'change' }]
 }
 
+function coord(value) {
+  return Number(value || 0).toFixed(4)
+}
+
 async function loadList() {
   loading.value = true
   try {
@@ -118,15 +153,21 @@ async function loadList() {
 }
 
 function resetForm(row) {
-  Object.assign(form, emptyForm(), row ? {
-    id: row.id,
-    contactName: row.contactName,
-    contactPhone: row.contactPhone,
-    detailAddress: row.detailAddress,
-    longitude: Number(row.longitude),
-    latitude: Number(row.latitude),
-    isDefault: row.isDefault
-  } : {})
+  Object.assign(
+    form,
+    emptyForm(),
+    row
+      ? {
+          id: row.id,
+          contactName: row.contactName,
+          contactPhone: row.contactPhone,
+          detailAddress: row.detailAddress,
+          longitude: Number(row.longitude),
+          latitude: Number(row.latitude),
+          isDefault: row.isDefault
+        }
+      : {}
+  )
 }
 
 function openCreate() {
@@ -182,19 +223,90 @@ onMounted(loadList)
 </script>
 
 <style scoped>
-.main-card {
-  margin-top: 16px;
+.address-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
 }
 
-.toolbar {
+.address-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  transition: 0.2s;
+}
+
+.address-card:hover {
+  border-color: var(--brand-200);
+  box-shadow: var(--shadow);
+}
+
+.address-card.is-default {
+  background: linear-gradient(180deg, #fffaf5, #fff 55%);
+  border-color: var(--brand-100);
+}
+
+.address-top {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: 10px;
 }
 
-.tip {
-  color: #909399;
+.address-top .avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 14px;
+}
+
+.address-person {
+  min-width: 0;
+  flex: 1;
+}
+
+.address-person b {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.address-person span {
+  display: block;
+  margin-top: 2px;
   font-size: 12px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.address-detail {
+  min-height: 42px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+.address-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.address-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+
+.address-actions .el-button + .el-button {
+  margin-left: 0;
 }
 </style>

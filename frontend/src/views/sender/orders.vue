@@ -1,131 +1,187 @@
 <template>
-  <div class="page-container">
-    <el-page-header content="我的订单" @back="$router.push('/sender')" />
-
-    <el-card class="main-card">
-      <el-form :inline="true" @submit.prevent>
-        <el-form-item label="订单状态">
-          <el-select v-model="query.status" placeholder="全部" clearable style="width: 150px">
-            <el-option v-for="(text, value) in STATUS_TEXT" :key="value" :label="text" :value="value" />
-          </el-select>
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" @click="handleSearch">查询</el-button>
-          <el-button @click="handleReset">重置</el-button>
-        </el-form-item>
-      </el-form>
-
-      <el-table :data="rows" v-loading="loading" border stripe>
-        <el-table-column prop="orderNo" label="订单号" width="180" />
-        <el-table-column prop="pickupAddress" label="取件地址" min-width="180" show-overflow-tooltip />
-        <el-table-column prop="deliveryAddress" label="送达地址" min-width="180" show-overflow-tooltip />
-        <el-table-column label="物品" width="110">
-          <template #default="{ row }">{{ row.itemType }} / {{ row.itemWeight }}kg</template>
-        </el-table-column>
-        <el-table-column label="金额" width="100" align="right">
-          <template #default="{ row }">￥{{ row.totalFee }}</template>
-        </el-table-column>
-        <el-table-column label="支付" width="100" align="center">
-          <template #default="{ row }">
-            <el-tag :type="row.payStatus === 'PAID' ? 'success' : 'warning'" size="small">
-              {{ row.payStatus === 'PAID' ? '已支付' : '未支付' }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="状态" width="110" align="center">
-          <template #default="{ row }">
-            <el-tag :type="statusType(row.status)" size="small">{{ STATUS_TEXT[row.status] || row.status }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="createTime" label="下单时间" width="170" />
-        <el-table-column label="操作" width="200" align="center">
-          <template #default="{ row }">
-            <el-button link type="primary" @click="openDetail(row)">详情</el-button>
-            <el-button
-              v-if="row.payStatus === 'UNPAID'"
-              link
-              type="success"
-              @click="handlePay(row)"
+  <AppLayout title="我的订单" subtitle="按状态筛选订单，查看费用明细、支付或取消">
+    <div class="page-stack">
+      <section class="panel">
+        <div class="panel-head order-toolbar">
+          <div class="chip-tabs">
+            <button
+              v-for="tab in TABS"
+              :key="tab.value || 'all'"
+              class="chip-tab"
+              :class="{ 'is-active': query.status === tab.value }"
+              @click="selectStatus(tab.value)"
             >
-              支付
-            </el-button>
-            <el-button
-              v-if="row.status === 'WAITING_ACCEPT'"
-              link
-              type="danger"
-              @click="handleCancel(row)"
-            >
-              取消
-            </el-button>
+              {{ tab.label }}
+            </button>
+          </div>
+          <div class="order-toolbar-right">
+            <span class="muted text-sm">共 {{ total }} 单</span>
+            <el-button :loading="loading" @click="loadData">刷新</el-button>
+          </div>
+        </div>
+
+        <el-table :data="rows" v-loading="loading" class="order-table">
+          <el-table-column label="订单" width="200">
+            <template #default="{ row }">
+              <div class="stack-6">
+                <span class="mono">{{ row.orderNo }}</span>
+                <span class="text-xs muted">{{ row.createTime }}</span>
+              </div>
+            </template>
+          </el-table-column>
+
+          <el-table-column label="路线" min-width="320">
+            <template #default="{ row }">
+              <OrderRoute :pickup="row.pickupAddress" :delivery="row.deliveryAddress" />
+            </template>
+          </el-table-column>
+
+          <el-table-column label="物品" width="118">
+            <template #default="{ row }">
+              <div class="stack-6">
+                <span>{{ row.itemType }}</span>
+                <span class="text-xs muted">{{ row.itemWeight }} kg</span>
+              </div>
+            </template>
+          </el-table-column>
+
+          <el-table-column label="配送费" width="108" align="right">
+            <template #default="{ row }">
+              <span class="money">{{ money(row.totalFee) }}</span>
+            </template>
+          </el-table-column>
+
+          <el-table-column label="支付" width="104" align="center">
+            <template #default="{ row }">
+              <StatusTag kind="pay" :status="row.payStatus" />
+            </template>
+          </el-table-column>
+
+          <el-table-column label="状态" width="110" align="center">
+            <template #default="{ row }">
+              <StatusTag :status="row.status" />
+            </template>
+          </el-table-column>
+
+          <el-table-column label="操作" width="176" align="center" fixed="right">
+            <template #default="{ row }">
+              <el-button link type="primary" @click="openDetail(row)">详情</el-button>
+              <el-button v-if="row.payStatus === 'UNPAID'" link type="success" @click="handlePay(row)">
+                支付
+              </el-button>
+              <el-button
+                v-if="row.status === 'WAITING_ACCEPT'"
+                link
+                type="danger"
+                @click="handleCancel(row)"
+              >
+                取消
+              </el-button>
+            </template>
+          </el-table-column>
+
+          <template #empty>
+            <div class="empty-box">
+              <span class="empty-icon"><el-icon><Tickets /></el-icon></span>
+              <b>这个状态下还没有订单</b>
+              <p>切换筛选条件，或去下单页创建一笔配送</p>
+            </div>
           </template>
-        </el-table-column>
-        <template #empty>
-          <el-empty description="还没有订单" />
-        </template>
-      </el-table>
+        </el-table>
 
-      <el-pagination
-        class="pager"
-        layout="total, prev, pager, next"
-        :total="total"
-        :page-size="query.size"
-        :current-page="query.page"
-        @current-change="handlePageChange"
-      />
-    </el-card>
+        <div class="panel-foot table-foot">
+          <span class="muted text-sm">仅展示当前账号的寄件订单</span>
+          <el-pagination
+            layout="total, prev, pager, next"
+            :total="total"
+            :page-size="query.size"
+            :current-page="query.page"
+            @current-change="handlePageChange"
+          />
+        </div>
+      </section>
+    </div>
 
-    <el-drawer v-model="drawerVisible" title="订单详情" size="520px">
+    <el-drawer v-model="drawerVisible" size="560px" append-to-body>
+      <template #header>
+        <div class="drawer-title">
+          订单详情
+          <StatusTag v-if="detail" :status="detail.status" />
+        </div>
+      </template>
+
       <div v-if="detail" class="detail">
-        <el-descriptions :column="1" border>
-          <el-descriptions-item label="订单号">{{ detail.orderNo }}</el-descriptions-item>
-          <el-descriptions-item label="状态">
-            <el-tag :type="statusType(detail.status)" size="small">
-              {{ STATUS_TEXT[detail.status] || detail.status }}
-            </el-tag>
-          </el-descriptions-item>
-          <el-descriptions-item label="取件">
-            {{ detail.pickupContactName }} {{ detail.pickupContactPhone }}<br />
-            {{ detail.pickupAddress }}
-          </el-descriptions-item>
-          <el-descriptions-item label="送达">
-            {{ detail.deliveryContactName }} {{ detail.deliveryContactPhone }}<br />
-            {{ detail.deliveryAddress }}
-          </el-descriptions-item>
-          <el-descriptions-item label="物品">
-            {{ detail.itemType }} / {{ detail.itemWeight }}kg
-            <span v-if="detail.itemRemark">（{{ detail.itemRemark }}）</span>
-          </el-descriptions-item>
-          <el-descriptions-item label="骑手">
-            <span v-if="detail.riderName">{{ detail.riderName }} {{ detail.riderPhone }}</span>
-            <span v-else>尚未接单</span>
-          </el-descriptions-item>
-          <el-descriptions-item label="签收码">
-            <span v-if="detail.signCode" class="sign-code">{{ detail.signCode }}</span>
-            <span v-else>-</span>
-          </el-descriptions-item>
-          <el-descriptions-item label="下单时间">{{ detail.createTime }}</el-descriptions-item>
-        </el-descriptions>
+        <div class="detail-hero">
+          <OrderRoute :pickup="detail.pickupAddress" :delivery="detail.deliveryAddress" />
+          <div class="detail-amount">
+            <span class="text-xs muted">配送费</span>
+            <b class="money">{{ money(detail.totalFee) }}</b>
+          </div>
+        </div>
 
-        <h4 class="fee-title">费用明细</h4>
-        <el-descriptions :column="2" border>
-          <el-descriptions-item label="里程">{{ detail.distance }} km</el-descriptions-item>
-          <el-descriptions-item label="起步价">￥{{ detail.baseFee }}</el-descriptions-item>
-          <el-descriptions-item label="里程费">￥{{ detail.distanceFee }}</el-descriptions-item>
-          <el-descriptions-item label="超重费">￥{{ detail.weightFee }}</el-descriptions-item>
-          <el-descriptions-item label="夜间费">￥{{ detail.nightFee }}</el-descriptions-item>
-          <el-descriptions-item label="合计">
-            <strong>￥{{ detail.totalFee }}</strong>
-          </el-descriptions-item>
-        </el-descriptions>
+        <div class="detail-section">
+          <p class="detail-section-title">寄送信息</p>
+          <div class="info-grid">
+            <div class="info-cell">
+              <span>寄件人</span>
+              <b>{{ detail.pickupContactName }} · {{ detail.pickupContactPhone }}</b>
+            </div>
+            <div class="info-cell">
+              <span>收件人</span>
+              <b>{{ detail.deliveryContactName }} · {{ detail.deliveryContactPhone }}</b>
+            </div>
+            <div class="info-cell full">
+              <span>物品</span>
+              <b>
+                {{ detail.itemType }} / {{ detail.itemWeight }} kg
+                <template v-if="detail.itemRemark">（{{ detail.itemRemark }}）</template>
+              </b>
+            </div>
+            <div class="info-cell">
+              <span>骑手</span>
+              <b>{{ detail.riderName ? `${detail.riderName} ${detail.riderPhone || ''}` : '等待骑手接单' }}</b>
+            </div>
+            <div class="info-cell">
+              <span>下单时间</span>
+              <b>{{ detail.createTime }}</b>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="detail.signCode" class="detail-section">
+          <div class="sign-box">
+            <div>
+              <span class="sign-label">签收码 · 请告知收件人，骑手送达时核对</span>
+              <span class="sign-code">{{ detail.signCode }}</span>
+            </div>
+            <el-icon :size="26" color="#ff9a3d"><Key /></el-icon>
+          </div>
+        </div>
+
+        <div class="detail-section">
+          <p class="detail-section-title">费用明细</p>
+          <div class="fee-table">
+            <div class="kv-row"><span>估算里程</span><span>{{ detail.distance }} km</span></div>
+            <div class="kv-row"><span>起步价</span><span>{{ money(detail.baseFee) }}</span></div>
+            <div class="kv-row"><span>里程费</span><span>{{ money(detail.distanceFee) }}</span></div>
+            <div class="kv-row"><span>超重费</span><span>{{ money(detail.weightFee) }}</span></div>
+            <div class="kv-row"><span>夜间加价</span><span>{{ money(detail.nightFee) }}</span></div>
+            <div class="kv-row total"><span>合计</span><span class="money">{{ money(detail.totalFee) }}</span></div>
+          </div>
+        </div>
 
         <div class="drawer-actions">
-          <el-button v-if="detail.payStatus === 'UNPAID'" type="success" @click="handlePay(detail)">
+          <el-button
+            v-if="detail.payStatus === 'UNPAID'"
+            type="primary"
+            size="large"
+            @click="handlePay(detail)"
+          >
             立即支付
           </el-button>
           <el-button
             v-if="detail.status === 'WAITING_ACCEPT'"
-            type="danger"
-            plain
+            size="large"
             @click="handleCancel(detail)"
           >
             取消订单
@@ -133,22 +189,27 @@
         </div>
       </div>
     </el-drawer>
-  </div>
+  </AppLayout>
 </template>
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { Key, Tickets } from '@element-plus/icons-vue'
+import AppLayout from '@/components/AppLayout.vue'
+import StatusTag from '@/components/StatusTag.vue'
+import OrderRoute from '@/components/OrderRoute.vue'
 import { cancelOrder, getOrderDetail, listMyOrders, payOrder } from '@/api/order'
 
-const STATUS_TEXT = {
-  WAITING_ACCEPT: '待接单',
-  ACCEPTED: '已接单',
-  DELIVERING: '配送中',
-  SIGNED: '已签收',
-  CANCELLED: '已取消',
-  CLOSED: '已关闭'
-}
+const TABS = [
+  { label: '全部', value: '' },
+  { label: '待接单', value: 'WAITING_ACCEPT' },
+  { label: '已接单', value: 'ACCEPTED' },
+  { label: '配送中', value: 'DELIVERING' },
+  { label: '已签收', value: 'SIGNED' },
+  { label: '已取消', value: 'CANCELLED' },
+  { label: '已关闭', value: 'CLOSED' }
+]
 
 const rows = ref([])
 const total = ref(0)
@@ -158,14 +219,9 @@ const detail = ref(null)
 
 const query = reactive({ status: '', page: 1, size: 10 })
 
-const statusType = (s) => ({
-  WAITING_ACCEPT: 'warning',
-  ACCEPTED: 'primary',
-  DELIVERING: 'primary',
-  SIGNED: 'success',
-  CANCELLED: 'info',
-  CLOSED: 'info'
-}[s] || 'info')
+function money(value) {
+  return Number(value || 0).toFixed(2)
+}
 
 async function loadData() {
   loading.value = true
@@ -178,13 +234,8 @@ async function loadData() {
   }
 }
 
-function handleSearch() {
-  query.page = 1
-  loadData()
-}
-
-function handleReset() {
-  query.status = ''
+function selectStatus(value) {
+  query.status = value
   query.page = 1
   loadData()
 }
@@ -200,9 +251,9 @@ async function openDetail(row) {
 }
 
 async function handlePay(row) {
-  await ElMessageBox.confirm(`确认支付 ￥${row.totalFee}？`, '模拟支付', { type: 'warning' })
+  await ElMessageBox.confirm(`确认支付 ￥${money(row.totalFee)}？`, '模拟支付', { type: 'warning' })
   await payOrder(row.id)
-  ElMessage.success('支付成功')
+  ElMessage.success('支付成功，订单已进入抢单池')
   await loadData()
   if (drawerVisible.value && detail.value) {
     detail.value = (await getOrderDetail(row.id)).data
@@ -224,34 +275,69 @@ onMounted(loadData)
 </script>
 
 <style scoped>
-.main-card {
-  margin-top: 16px;
+.order-toolbar {
+  align-items: flex-start;
 }
 
-.pager {
-  margin-top: 16px;
-  justify-content: flex-end;
+.order-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
 }
 
-.detail {
-  padding-bottom: 20px;
+.order-table {
+  margin-top: 4px;
 }
 
-.fee-title {
-  margin: 20px 0 12px;
+.table-foot {
+  border-top: 1px solid var(--line-soft);
+}
+
+.detail-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: #fafbfd;
+  border: 1px solid var(--line);
+}
+
+.detail-hero .route-stack {
+  flex: 1;
+}
+
+.detail-amount {
+  flex: none;
+  text-align: right;
+}
+
+.detail-amount b {
+  display: block;
+  margin-top: 4px;
+  font-size: 22px;
 }
 
 .drawer-actions {
-  margin-top: 20px;
   display: flex;
   gap: 12px;
+  margin-top: 24px;
 }
 
-.sign-code {
-  font-family: monospace;
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: 4px;
-  color: #e6a23c;
+.drawer-actions .el-button {
+  flex: 1;
+}
+
+@media (max-width: 760px) {
+  .order-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .order-toolbar-right {
+    justify-content: space-between;
+  }
 }
 </style>
