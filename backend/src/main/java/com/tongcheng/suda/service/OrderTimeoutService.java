@@ -34,7 +34,7 @@ public class OrderTimeoutService {
         List<Long> expiredIds = deliveryOrderMapper.selectExpiredIds(deadline, BATCH_LIMIT);
         int closed = 0;
         for (Long orderId : expiredIds) {
-            closed += deliveryOrderMapper.closeById(orderId, now);
+            closed += deliveryOrderMapper.closeExpiredById(orderId, now);
         }
         return closed;
     }

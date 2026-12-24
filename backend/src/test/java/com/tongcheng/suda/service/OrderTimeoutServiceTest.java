@@ -1,5 +1,6 @@
 package com.tongcheng.suda.service;
 
+import com.tongcheng.suda.task.OrderTimeoutTask;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,9 +21,10 @@ import java.time.ZoneId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * 超时关闭：支付后 30 分钟无人抢单的订单被自动关闭，使用可注入时钟固定"现在"。
+ * 超时关闭：支付后超过 30 分钟无人抢单的订单被自动关闭。
+ * 测试直接触发定时任务，并用固定时钟确定"现在"。
  */
-@SpringBootTest(properties = "tongcheng.timeout.enabled=false")
+@SpringBootTest
 @Import(OrderTimeoutServiceTest.FixedClockConfig.class)
 @Transactional
 @Sql(scripts = "/sql/order-timeout-seed.sql")
@@ -38,7 +40,7 @@ class OrderTimeoutServiceTest {
     }
 
     @Autowired
-    private OrderTimeoutService orderTimeoutService;
+    private OrderTimeoutTask orderTimeoutTask;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -46,7 +48,7 @@ class OrderTimeoutServiceTest {
     @Test
     @DisplayName("支付超过 30 分钟仍无人抢单的订单被关闭并记录应退金额")
     void expiredPaidOrderIsClosed() {
-        int closed = orderTimeoutService.closeExpiredOrders();
+        int closed = orderTimeoutTask.closeExpiredOrders();
 
         assertEquals(1, closed);
         assertEquals("CLOSED", statusOf(9201));
@@ -57,9 +59,9 @@ class OrderTimeoutServiceTest {
     }
 
     @Test
-    @DisplayName("支付未满 30 分钟与已被接单的订单都不受影响")
-    void freshAndAcceptedOrdersAreUntouched() {
-        orderTimeoutService.closeExpiredOrders();
+    @DisplayName("恰好 30 分钟、支付未满 30 分钟与已被接单的订单都不受影响")
+    void boundaryFreshAndAcceptedOrdersAreUntouched() {
+        orderTimeoutTask.closeExpiredOrders();
 
         assertEquals("WAITING_ACCEPT", statusOf(9202));
         assertEquals("ACCEPTED", statusOf(9203));

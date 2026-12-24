@@ -137,13 +137,14 @@
         FROM delivery_order
         WHERE status = 'WAITING_ACCEPT'
           AND pay_status = 'PAID'
+          AND rider_id IS NULL
           AND pay_time IS NOT NULL
-          AND pay_time &lt;= #{deadline}
+          AND pay_time &lt; #{deadline}
         ORDER BY pay_time ASC
         LIMIT #{limit}
     </select>
 
-    <update id="closeById">
+    <update id="closeExpiredById">
         UPDATE delivery_order
         SET status        = 'CLOSED',
             finish_time   = #{finishTime},
@@ -151,5 +152,6 @@
         WHERE id = #{id}
           AND status = 'WAITING_ACCEPT'
           AND pay_status = 'PAID'
+          AND rider_id IS NULL
     </update>
 </mapper>

@@ -48,6 +48,6 @@ public interface DeliveryOrderMapper {
     /** 支付时间早于截止时间、仍无人接单的订单 */
     List<Long> selectExpiredIds(@Param("deadline") LocalDateTime deadline, @Param("limit") int limit);
 
-    /** 关闭超时订单并记录应退金额 */
-    int closeById(@Param("id") Long id, @Param("finishTime") LocalDateTime finishTime);
+    /** 关闭超时订单：写入关闭时间与应退金额 */
+    int closeExpiredById(@Param("id") Long id, @Param("finishTime") LocalDateTime finishTime);
 }
