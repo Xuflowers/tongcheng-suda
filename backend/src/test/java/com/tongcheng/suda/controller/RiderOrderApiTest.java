@@ -90,9 +90,17 @@ class RiderOrderApiTest {
     }
 
     @Test
-    @DisplayName("未支付订单不可被抢")
+    @DisplayName("未支付订单不可被抢，返回不可抢提示")
     void unpaidOrderCannotBeGrabbed() throws Exception {
         mockMvc.perform(post("/rider/orders/9102/accept").header("X-User-Id", RIDER_ID))
-                .andExpect(jsonPath("$.code").value(409));
+                .andExpect(jsonPath("$.code").value(400))
+                .andExpect(jsonPath("$.message").value("订单当前不可抢"));
+    }
+
+    @Test
+    @DisplayName("待审核骑手看不到抢单大厅")
+    void pendingRiderCannotSeePool() throws Exception {
+        mockMvc.perform(get("/rider/orders/pool").header("X-User-Id", "9002"))
+                .andExpect(jsonPath("$.code").value(403));
     }
 }

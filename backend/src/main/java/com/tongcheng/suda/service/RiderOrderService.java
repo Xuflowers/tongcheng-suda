@@ -30,7 +30,8 @@ public class RiderOrderService {
         this.riderProfileMapper = riderProfileMapper;
     }
 
-    public PageResult<OrderSummary> pool(int page, int size, String sort) {
+    public PageResult<OrderSummary> pool(Long riderId, int page, int size, String sort) {
+        requireActiveRider(riderId);
         int safePage = Math.max(page, 1);
         int safeSize = Math.min(Math.max(size, 1), PAGE_SIZE_LIMIT);
         long total = deliveryOrderMapper.countPool();
@@ -46,12 +47,17 @@ public class RiderOrderService {
 
     @Transactional(rollbackFor = Exception.class)
     public OrderSummary accept(Long orderId, Long riderId) {
-        RiderProfile profile = riderProfileMapper.selectByUserId(riderId);
-        if (profile == null || !AUDIT_APPROVED.equals(profile.getAuditStatus())) {
-            throw new BusinessException(403, "骑手资质未通过审核，暂时不能抢单");
+        requireActiveRider(riderId);
+
+        DeliveryOrder order = deliveryOrderMapper.selectById(orderId);
+        if (order == null) {
+            throw new BusinessException(404, "订单不存在");
         }
-        if (!Integer.valueOf(1).equals(profile.getAcceptEnabled())) {
-            throw new BusinessException(403, "接单开关未开启，请先在个人中心开启");
+        if (!"PAID".equals(order.getPayStatus())) {
+            throw new BusinessException(400, "订单当前不可抢");
+        }
+        if (!"WAITING_ACCEPT".equals(order.getStatus())) {
+            throw new BusinessException(409, "手慢了，订单已被接走");
         }
 
         int affected = deliveryOrderMapper.acceptById(orderId, riderId, LocalDateTime.now());
@@ -60,6 +66,17 @@ public class RiderOrderService {
         }
         riderProfileMapper.incrementAcceptCount(riderId);
         return toSummary(deliveryOrderMapper.selectById(orderId));
+    }
+
+    /** 只有审核通过且接单开关开启的骑手才能查看抢单池与抢单（见 ADR 0004） */
+    private void requireActiveRider(Long riderId) {
+        RiderProfile profile = riderProfileMapper.selectByUserId(riderId);
+        if (profile == null || !AUDIT_APPROVED.equals(profile.getAuditStatus())) {
+            throw new BusinessException(403, "骑手资质未通过审核，暂时不能抢单");
+        }
+        if (!Integer.valueOf(1).equals(profile.getAcceptEnabled())) {
+            throw new BusinessException(403, "接单开关未开启，请先在个人中心开启");
+        }
     }
 
     private OrderSummary toSummary(DeliveryOrder order) {

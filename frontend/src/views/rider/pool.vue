@@ -30,11 +30,13 @@
 
       <el-pagination
         v-model:current-page="page"
-        :page-size="size"
+        v-model:page-size="size"
+        :page-sizes="[10, 20, 50]"
         :total="total"
-        layout="prev, pager, next, total"
+        layout="sizes, prev, pager, next, total"
         class="pager"
         @current-change="load"
+        @size-change="reload"
       />
     </el-card>
   </div>
@@ -74,9 +76,9 @@ async function grab(order) {
   try {
     await acceptOrder(order.id)
     ElMessage.success('抢单成功，请尽快取件')
-    load()
   } catch (e) {
-    // 失败提示已由请求拦截器统一展示，这里只刷新列表
+    // 失败提示已由请求拦截器统一展示
+  } finally {
     load()
   }
 }

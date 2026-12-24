@@ -34,7 +34,7 @@ public class RiderOrderController {
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(defaultValue = "createTime") String sort) {
         requireLogin(userId);
-        return Result.success(riderOrderService.pool(page, size, sort));
+        return Result.success(riderOrderService.pool(userId, page, size, sort));
     }
 
     @PostMapping("/{id}/accept")
