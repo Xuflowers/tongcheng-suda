@@ -33,6 +33,12 @@ const routes = [
     meta: { title: '我的订单', role: 'USER' }
   },
   {
+    path: '/sender/create',
+    name: 'SenderCreateOrder',
+    component: () => import('@/views/sender/create-order.vue'),
+    meta: { title: '立即下单', role: 'USER' }
+  },
+  {
     path: '/rider',
     name: 'RiderHome',
     component: () => import('@/views/rider/home.vue'),

@@ -8,7 +8,8 @@
         <h2>寄件人工作台</h2>
         <div class="head-actions">
           <el-button @click="$router.push('/sender/address')">地址簿</el-button>
-          <el-button type="primary" @click="$router.push('/sender/orders')">我的订单</el-button>
+          <el-button @click="$router.push('/sender/orders')">我的订单</el-button>
+          <el-button type="primary" @click="$router.push('/sender/create')">立即下单</el-button>
         </div>
       </div>
       <el-alert type="success" :closable="false" title="脚手架已就绪，业务模块将在下一批实现" />

@@ -16,3 +16,12 @@ export function payOrder(id) {
 export function cancelOrder(id, cancelReason) {
   return request.post(`/orders/${id}/cancel`, { cancelReason })
 }
+
+// 下单相关
+export function quoteOrder(data) {
+  return request.post('/orders/quote', data)
+}
+
+export function createOrder(data) {
+  return request.post('/orders', data)
+}
