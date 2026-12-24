@@ -87,4 +87,19 @@
     <select id="countByOrderNo" resultType="int">
         SELECT COUNT(*) FROM delivery_order WHERE order_no = #{orderNo}
     </select>
+
+    <update id="markPaid">
+        UPDATE delivery_order
+        SET pay_status = 'PAID', pay_time = #{payTime}
+        WHERE id = #{id} AND pay_status = 'UNPAID'
+    </update>
+
+    <update id="markCancelled">
+        UPDATE delivery_order
+        SET status = 'CANCELLED',
+            refund_amount = #{refundAmount},
+            cancel_reason = #{cancelReason},
+            finish_time = #{finishTime}
+        WHERE id = #{id} AND status = 'WAITING_ACCEPT'
+    </update>
 </mapper>
