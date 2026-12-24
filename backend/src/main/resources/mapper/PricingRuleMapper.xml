@@ -27,7 +27,7 @@
         WHERE id = #{id}
     </select>
 
-    <update id="update">
+    <update id="updateById">
         UPDATE pricing_rule
         SET base_fee      = #{baseFee},
             base_distance = #{baseDistance},
@@ -36,7 +36,8 @@
             per_kg_fee    = #{perKgFee},
             night_start   = #{nightStart},
             night_end     = #{nightEnd},
-            night_fee     = #{nightFee}
+            night_fee     = #{nightFee},
+            update_time   = CURRENT_TIMESTAMP
         WHERE id = #{id}
     </update>
 </mapper>

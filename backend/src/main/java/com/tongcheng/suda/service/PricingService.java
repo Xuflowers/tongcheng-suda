@@ -30,7 +30,7 @@ public class PricingService {
 
     public PricingRule updateRule(PricingRule rule) {
         rule.setId(RULE_ID);
-        pricingRuleMapper.update(rule);
+        pricingRuleMapper.updateById(rule);
         return getRule();
     }
 }

@@ -10,5 +10,5 @@ public interface PricingRuleMapper {
 
     PricingRule selectById(@Param("id") Long id);
 
-    int update(PricingRule rule);
+    int updateById(PricingRule rule);
 }

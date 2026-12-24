@@ -32,7 +32,7 @@
         </el-form-item>
 
         <el-divider content-position="left">夜间加价</el-divider>
-        <el-form-item label="夜间时段" prop="nightStart">
+        <el-form-item label="夜间时段开始" prop="nightStart">
           <el-time-picker
             v-model="form.nightStart"
             format="HH:mm"
@@ -40,7 +40,8 @@
             placeholder="开始时间"
             class="time-picker"
           />
-          <span class="time-separator">至</span>
+        </el-form-item>
+        <el-form-item label="夜间时段结束" prop="nightEnd">
           <el-time-picker
             v-model="form.nightEnd"
             format="HH:mm"
@@ -101,9 +102,7 @@ const rules = {
 async function load() {
   loading.value = true
   try {
-    const res = await getPricingRule()
-    Object.assign(form, res.data)
-    updateTime.value = res.data.updateTime || ''
+    applyRule((await getPricingRule()).data)
   } finally {
     loading.value = false
   }
@@ -114,13 +113,16 @@ async function submit() {
   if (!valid) return
   saving.value = true
   try {
-    const res = await updatePricingRule({ ...form })
-    Object.assign(form, res.data)
-    updateTime.value = res.data.updateTime || ''
+    applyRule((await updatePricingRule({ ...form })).data)
     ElMessage.success('计价规则已保存，仅对此后创建的订单生效')
   } finally {
     saving.value = false
   }
+}
+
+function applyRule(rule) {
+  Object.assign(form, rule)
+  updateTime.value = rule.updateTime || ''
 }
 
 onMounted(load)
@@ -130,6 +132,5 @@ onMounted(load)
 .rule-card { margin-top: 20px; max-width: 760px; }
 .rule-form { margin-top: 20px; }
 .time-picker { width: 150px; }
-.time-separator { margin: 0 10px; color: #909399; }
 .update-time { margin-top: 10px; color: #909399; font-size: 13px; }
 </style>

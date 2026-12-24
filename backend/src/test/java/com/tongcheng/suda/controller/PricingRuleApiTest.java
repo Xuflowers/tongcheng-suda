@@ -7,6 +7,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +23,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
+@Sql(statements = "UPDATE pricing_rule SET base_fee = 6.00, base_distance = 3.00, per_km_fee = 2.00, "
+        + "free_weight = 5.00, per_kg_fee = 1.00, night_start = '22:00', night_end = '06:00', "
+        + "night_fee = 3.00 WHERE id = 1")
 class PricingRuleApiTest {
 
     @Autowired
@@ -79,6 +83,7 @@ class PricingRuleApiTest {
     @ValueSource(strings = {
             "{\"baseFee\":-1,\"baseDistance\":4,\"perKmFee\":2.5,\"freeWeight\":6,\"perKgFee\":1.5,\"nightStart\":\"23:00\",\"nightEnd\":\"05:30\",\"nightFee\":4}",
             "{\"baseFee\":8.5,\"baseDistance\":0,\"perKmFee\":2.5,\"freeWeight\":6,\"perKgFee\":1.5,\"nightStart\":\"23:00\",\"nightEnd\":\"05:30\",\"nightFee\":4}",
+            "{\"baseFee\":8.5,\"baseDistance\":1000,\"perKmFee\":2.5,\"freeWeight\":6,\"perKgFee\":1.5,\"nightStart\":\"23:00\",\"nightEnd\":\"05:30\",\"nightFee\":4}",
             "{\"baseFee\":8.5,\"baseDistance\":4,\"perKmFee\":2.5,\"freeWeight\":6,\"perKgFee\":1.5,\"nightStart\":\"25:00\",\"nightEnd\":\"05:30\",\"nightFee\":4}",
             "{\"baseFee\":8.5,\"baseDistance\":4,\"perKmFee\":2.5,\"freeWeight\":6,\"perKgFee\":1.5,\"nightStart\":\"23:00\",\"nightEnd\":\"5:30\",\"nightFee\":4}",
             "{\"baseFee\":null,\"baseDistance\":4,\"perKmFee\":2.5,\"freeWeight\":6,\"perKgFee\":1.5,\"nightStart\":\"23:00\",\"nightEnd\":\"05:30\",\"nightFee\":4}"
