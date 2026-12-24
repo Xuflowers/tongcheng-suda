@@ -94,14 +94,24 @@
           AND sign_code = #{signCode}
     </update>
 
-    <select id="selectByRider" resultMap="deliveryOrderResultMap">
-        SELECT <include refid="baseColumns"/>
-        FROM delivery_order
+    <sql id="riderOrdersCondition">
         WHERE rider_id = #{riderId}
         <choose>
             <when test="status != null">AND status = #{status}</when>
             <otherwise>AND status IN ('ACCEPTED', 'DELIVERING')</otherwise>
         </choose>
+    </sql>
+
+    <select id="countByRider" resultType="long">
+        SELECT COUNT(*) FROM delivery_order
+        <include refid="riderOrdersCondition"/>
+    </select>
+
+    <select id="selectByRider" resultMap="deliveryOrderResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM delivery_order
+        <include refid="riderOrdersCondition"/>
         ORDER BY accept_time DESC, id DESC
+        LIMIT #{offset}, #{size}
     </select>
 </mapper>

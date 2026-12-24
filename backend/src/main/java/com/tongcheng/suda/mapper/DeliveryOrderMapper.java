@@ -32,6 +32,10 @@ public interface DeliveryOrderMapper {
     int signById(@Param("id") Long id, @Param("riderId") Long riderId, @Param("signCode") String signCode,
                  @Param("signTime") LocalDateTime signTime);
 
-    /** 骑手自己的订单；status 为空时返回已接单与配送中的订单 */
-    List<DeliveryOrder> selectByRider(@Param("riderId") Long riderId, @Param("status") String status);
+    /** 骑手自己的订单数量；status 为空时统计已接单与配送中的订单 */
+    long countByRider(@Param("riderId") Long riderId, @Param("status") String status);
+
+    /** 骑手自己的订单分页；status 为空时返回已接单与配送中的订单 */
+    List<DeliveryOrder> selectByRider(@Param("riderId") Long riderId, @Param("status") String status,
+                                      @Param("offset") int offset, @Param("size") int size);
 }

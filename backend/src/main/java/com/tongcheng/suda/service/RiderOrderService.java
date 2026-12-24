@@ -30,7 +30,8 @@ public class RiderOrderService {
         this.riderProfileMapper = riderProfileMapper;
     }
 
-    public PageResult<OrderSummary> pool(Long riderId, int page, int size, String sort) {        requireActiveRider(riderId);
+    public PageResult<OrderSummary> pool(Long riderId, int page, int size, String sort) {
+        requireActiveRider(riderId);
         int safePage = Math.max(page, 1);
         int safeSize = Math.min(Math.max(size, 1), PAGE_SIZE_LIMIT);
         long total = deliveryOrderMapper.countPool();
@@ -67,12 +68,19 @@ public class RiderOrderService {
         return toSummary(deliveryOrderMapper.selectById(orderId));
     }
 
-    /** 我的配送：默认返回已接单与配送中的订单，可指定单个状态 */
-    public List<OrderSummary> myOrders(Long riderId, String status) {
+    /** 我的订单：默认返回已接单与配送中的订单，可按单个状态筛选 */
+    public PageResult<OrderSummary> myOrders(Long riderId, String status, int page, int size) {
         String normalized = normalizeStatus(status);
-        return deliveryOrderMapper.selectByRider(riderId, normalized).stream()
+        int safePage = Math.max(page, 1);
+        int safeSize = Math.min(Math.max(size, 1), PAGE_SIZE_LIMIT);
+        long total = deliveryOrderMapper.countByRider(riderId, normalized);
+        List<OrderSummary> list = total == 0
+                ? List.of()
+                : deliveryOrderMapper.selectByRider(riderId, normalized,
+                        (safePage - 1) * safeSize, safeSize).stream()
                 .map(this::toSummary)
                 .toList();
+        return PageResult.of(total, list);
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -98,9 +106,15 @@ public class RiderOrderService {
         return toSummary(deliveryOrderMapper.selectById(orderId));
     }
 
-    /** 仅允许按已接单/配送中筛选，其余取值一律按下单状态集合处理 */
+    /** 只接受已知订单状态；空值或未知取值按"进行中"（已接单 + 配送中）处理 */
     private String normalizeStatus(String status) {
-        return "ACCEPTED".equals(status) || "DELIVERING".equals(status) ? status : null;
+        if (status == null) {
+            return null;
+        }
+        return switch (status) {
+            case "ACCEPTED", "DELIVERING", "SIGNED", "CANCELLED", "CLOSED" -> status;
+            default -> null;
+        };
     }
 
     private DeliveryOrder requireOwnedOrder(Long orderId, Long riderId, String expectedStatus,

@@ -16,8 +16,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-
 /**
  * 骑手侧订单接口：抢单大厅与抢单。
  * 登录态尚未由账号模块提供，暂时以 X-User-Id 请求头标识当前骑手。
@@ -49,10 +47,12 @@ public class RiderOrderController {
     }
 
     @GetMapping
-    public Result<List<OrderSummary>> myOrders(
+    public Result<PageResult<OrderSummary>> myOrders(
             @RequestHeader(value = "X-User-Id", required = false) Long userId,
-            @RequestParam(required = false) String status) {
-        return Result.success(riderOrderService.myOrders(requireLogin(userId), status));
+            @RequestParam(required = false) String status,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return Result.success(riderOrderService.myOrders(requireLogin(userId), status, page, size));
     }
 
     @PostMapping("/{id}/pickup")

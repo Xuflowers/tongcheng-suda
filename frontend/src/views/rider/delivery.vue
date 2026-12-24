@@ -69,7 +69,7 @@ async function load() {
   loading.value = true
   try {
     const res = await fetchMyOrders()
-    orders.value = res.data
+    orders.value = res.data.list
   } finally {
     loading.value = false
   }
@@ -79,6 +79,8 @@ async function pickUp(order) {
   try {
     await pickUpOrder(order.id)
     ElMessage.success('已确认取件，订单进入配送中')
+  } catch (e) {
+    // 失败提示已由请求拦截器统一展示
   } finally {
     load()
   }

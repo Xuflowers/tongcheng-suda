@@ -164,11 +164,28 @@ class RiderOrderApiTest {
     }
 
     @Test
-    @DisplayName("我的配送只列出自己已接单与配送中的订单")
+    @DisplayName("我的订单默认分页返回已接单与配送中的订单，且不含签收码")
     void riderSeesOwnActiveOrders() throws Exception {
         mockMvc.perform(get("/rider/orders").header("X-User-Id", RIDER_ID))
                 .andExpect(jsonPath("$.code").value(200))
-                .andExpect(jsonPath("$.data.length()").value(2))
-                .andExpect(jsonPath("$.data[0].signCode").doesNotExist());
+                .andExpect(jsonPath("$.data.total").value(2))
+                .andExpect(jsonPath("$.data.list.length()").value(2))
+                .andExpect(jsonPath("$.data.list[0].signCode").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("我的订单可按状态筛选历史订单")
+    void riderCanFilterOrdersByStatus() throws Exception {
+        mockMvc.perform(get("/rider/orders").param("status", "SIGNED").header("X-User-Id", RIDER_ID))
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.total").value(0));
+    }
+
+    @Test
+    @DisplayName("签收码不是 4 位数字时被拒绝")
+    void nonFourDigitSignCodeIsRejected() throws Exception {
+        mockMvc.perform(post("/rider/orders/9104/sign").header("X-User-Id", RIDER_ID)
+                        .contentType("application/json").content("{\"signCode\":\"12345\"}"))
+                .andExpect(jsonPath("$.code").value(400));
     }
 }
