@@ -2,6 +2,7 @@ package com.tongcheng.suda.common;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -36,6 +37,16 @@ public class GlobalExceptionHandler {
     public Result<Void> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
         log.warn("参数格式不正确：{}={}", e.getName(), e.getValue());
         return Result.error(400, "参数格式不正确：" + e.getName());
+    }
+
+    /**
+     * 请求体无法反序列化（如把布尔值传给整型字段）属于客户端参数错误，应返回 400。
+     * 这类异常抛出时机早于参数校验，不会被 BindException 捕获。
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public Result<Void> handleMessageNotReadable(HttpMessageNotReadableException e) {
+        log.warn("请求体格式不正确：{}", e.getMessage());
+        return Result.error(400, "请求体格式不正确，请检查字段类型");
     }
 
     /**
