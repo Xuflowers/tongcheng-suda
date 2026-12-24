@@ -6,15 +6,17 @@
 
     <el-card class="history-card">
       <div class="toolbar">
-        <el-radio-group v-model="status" @change="reload">
-          <el-radio-button label="SIGNED">已签收</el-radio-button>
-          <el-radio-button label="CANCELLED">已取消</el-radio-button>
-          <el-radio-button label="CLOSED">已关闭</el-radio-button>
-        </el-radio-group>
+        <span class="toolbar-title">已签收订单</span>
         <el-button :loading="loading" @click="load">刷新</el-button>
       </div>
+      <el-alert
+        type="info"
+        :closable="false"
+        title="已取消与已关闭订单在骑手接单前终结，不归属任何骑手，因此不在历史订单中展示"
+        class="toolbar-alert"
+      />
 
-      <el-table v-loading="loading" :data="orders" empty-text="该状态下暂无历史订单">
+      <el-table v-loading="loading" :data="orders" empty-text="暂无已签收订单">
         <el-table-column prop="orderNo" label="订单号" width="140" />
         <el-table-column prop="pickupAddress" label="取件地址" min-width="170" show-overflow-tooltip />
         <el-table-column prop="deliveryAddress" label="送达地址" min-width="170" show-overflow-tooltip />
@@ -54,7 +56,6 @@ import { fetchMyOrders, fetchRiderOrderDetail } from '@/api/riderOrder'
 import RiderOrderDetailDrawer from '@/components/RiderOrderDetailDrawer.vue'
 
 const router = useRouter()
-const status = ref('SIGNED')
 const orders = ref([])
 const total = ref(0)
 const page = ref(1)
@@ -72,7 +73,7 @@ function formatTime(value) {
 async function load() {
   loading.value = true
   try {
-    const res = await fetchMyOrders(status.value, page.value, size.value)
+    const res = await fetchMyOrders('SIGNED', page.value, size.value)
     orders.value = res.data.list
     total.value = res.data.total
   } finally {
@@ -101,6 +102,8 @@ onMounted(load)
 
 <style scoped>
 .history-card { margin-top: 20px; }
-.toolbar { display: flex; justify-content: space-between; margin-bottom: 16px; }
+.toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.toolbar-title { font-size: 15px; color: #303133; }
+.toolbar-alert { margin-bottom: 12px; }
 .pager { margin-top: 16px; justify-content: flex-end; }
 </style>

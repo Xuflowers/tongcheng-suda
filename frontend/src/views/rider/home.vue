@@ -7,7 +7,7 @@
     <el-row :gutter="16" class="overview-row" v-loading="loading">
       <el-col :span="8">
         <el-card shadow="hover" class="overview-card" @click="router.push('/rider/delivery')">
-          <p class="overview-label">待取件</p>
+          <p class="overview-label">已接单（待取件）</p>
           <p class="overview-value">{{ overview.toPickup }}</p>
         </el-card>
       </el-col>
@@ -19,7 +19,7 @@
       </el-col>
       <el-col :span="8">
         <el-card shadow="hover" class="overview-card" @click="router.push('/rider/history')">
-          <p class="overview-label">今日已完成</p>
+          <p class="overview-label">今日已签收</p>
           <p class="overview-value">{{ overview.todaySigned }}</p>
         </el-card>
       </el-col>

@@ -1,5 +1,6 @@
 package com.tongcheng.suda.mapper;
 
+import com.tongcheng.suda.dto.RiderOrderDetail;
 import com.tongcheng.suda.entity.DeliveryOrder;
 import org.apache.ibatis.annotations.Param;
 
@@ -19,7 +20,7 @@ public interface DeliveryOrderMapper {
     DeliveryOrder selectById(@Param("id") Long id);
 
     /** 骑手订单详情：含计价明细与节点时间，不含签收码 */
-    com.tongcheng.suda.dto.RiderOrderDetail selectRiderOrderDetail(@Param("id") Long id);
+    RiderOrderDetail selectRiderOrderDetail(@Param("id") Long id);
 
     /**
      * 抢单：以"待接单 + 已支付 + 尚未有骑手"为前置条件的条件更新，返回影响行数（见 ADR 0003）。
