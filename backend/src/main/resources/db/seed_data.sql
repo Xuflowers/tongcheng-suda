@@ -1,0 +1,178 @@
+-- ============================================================
+-- 同城速送平台 演示数据
+-- 执行方式：
+--   mysql -u root -p --default-character-set=utf8mb4 tongcheng_suda < seed_data.sql
+-- 特性：幂等，可重复执行（已存在的记录会跳过，不会清空手工测试数据）
+-- 所有账号初始密码均为 123456
+-- ============================================================
+SET NAMES utf8mb4;
+
+USE tongcheng_suda;
+
+-- ------------------------------------------------------------
+-- 1. 修正历史脚本按 GBK 编码写入造成的物品类型乱码
+-- ------------------------------------------------------------
+UPDATE delivery_order SET item_type = '文件票据' WHERE item_type IN ('鏂囦欢绁ㄦ嵁', '鏂囦欢绁╂嵁');
+UPDATE delivery_order SET item_type = '食品生鲜' WHERE item_type IN ('椋熷搧鐢熼矞', '椋熷搧鐢熼矟');
+
+-- ------------------------------------------------------------
+-- 2. 演示账号（昵称统一为中文，便于演示）
+-- ------------------------------------------------------------
+UPDATE user SET nickname = '王小明' WHERE phone = '13900000001';
+UPDATE user SET nickname = '张伟'   WHERE phone = '13900000002';
+UPDATE user SET nickname = '李四'   WHERE phone = '13900000003';
+UPDATE user SET nickname = '平台管理员' WHERE phone = '13900000000';
+
+-- 新增寄件人与骑手（密码哈希与已有演示账号一致，明文均为 123456）
+INSERT IGNORE INTO user (phone, password, nickname, role, status) VALUES
+('13900000004', '$2a$10$3dk3EXI5WPnC58cCdTVLXOv7Rp0SXPL9V7s2q3tY4ZUzffuLgBsYi', '鲜果铺（商户）', 'USER', 1),
+('13900000005', '$2a$10$3dk3EXI5WPnC58cCdTVLXOv7Rp0SXPL9V7s2q3tY4ZUzffuLgBsYi', '陈静', 'USER', 1),
+('13900000006', '$2a$10$3dk3EXI5WPnC58cCdTVLXOv7Rp0SXPL9V7s2q3tY4ZUzffuLgBsYi', '李强', 'RIDER', 1),
+('13900000007', '$2a$10$3dk3EXI5WPnC58cCdTVLXOv7Rp0SXPL9V7s2q3tY4ZUzffuLgBsYi', '王芳', 'RIDER', 1);
+
+-- 骑手资质：张伟、李强已通过且开启接单；王芳待审核；李四已驳回
+UPDATE rider_profile rp JOIN user u ON u.id = rp.user_id
+   SET rp.real_name = '张伟', rp.audit_status = 'APPROVED', rp.accept_enabled = 1
+ WHERE u.phone = '13900000002';
+UPDATE rider_profile rp JOIN user u ON u.id = rp.user_id
+   SET rp.real_name = '李四', rp.audit_status = 'REJECTED', rp.accept_enabled = 0,
+       rp.audit_remark = '健康证已过期，请重新提交'
+ WHERE u.phone = '13900000003';
+
+INSERT IGNORE INTO rider_profile (user_id, real_name, id_card, health_cert_no, audit_status, audit_remark, accept_enabled, accept_count, violation_count)
+SELECT u.id, '李强', '350102199203031234', 'JK2024006', 'APPROVED', '资质齐全', 1, 0, 0
+  FROM user u WHERE u.phone = '13900000006';
+
+INSERT IGNORE INTO rider_profile (user_id, real_name, id_card, health_cert_no, audit_status, audit_remark, accept_enabled, accept_count, violation_count)
+SELECT u.id, '王芳', '350102199505051234', 'JK2024007', 'PENDING', '', 0, 0, 0
+  FROM user u WHERE u.phone = '13900000007';
+
+-- ------------------------------------------------------------
+-- 3. 地址簿（王小明，10 个福州常用地点）
+-- ------------------------------------------------------------
+SET @s1 = (SELECT id FROM user WHERE phone = '13900000001');
+
+INSERT IGNORE INTO address_book (user_id, contact_name, contact_phone, detail_address, longitude, latitude, is_default)
+SELECT @s1, t.n, t.p, t.a, t.lng, t.lat, t.d
+FROM (
+    SELECT '王小明' AS n, '13900000001' AS p, '福州市鼓楼区五四路 128 号 三盛国际中心' AS a, 119.302000 AS lng, 26.082000 AS lat, 1 AS d UNION ALL
+    SELECT '王小明', '13900000001', '福州市鼓楼区东街口 大洋百货 5 楼', 119.296000, 26.081000, 0 UNION ALL
+    SELECT '林小雨', '13800000011', '福州市台江区江滨西大道 366 号 融侨中心', 119.314000, 26.058000, 0 UNION ALL
+    SELECT '陈静',   '13900000005', '福州市仓山区金山大道 619 号 万象城', 119.268000, 26.041000, 0 UNION ALL
+    SELECT '王小明', '13900000001', '福州市晋安区东二环泰禾广场 3 号楼', 119.334000, 26.086000, 0 UNION ALL
+    SELECT '林小雨', '13800000011', '福州市鼓楼区软件大道 89 号 福州软件园 A 区', 119.281000, 26.096000, 0 UNION ALL
+    SELECT '陈静',   '13900000005', '福州市台江区五一中路 158 号 大利嘉城', 119.306000, 26.067000, 0 UNION ALL
+    SELECT '王小明', '13900000001', '福州市仓山区上三路 8 号 福建师范大学', 119.301000, 26.032000, 0 UNION ALL
+    SELECT '林小雨', '13800000011', '福州市晋安区福新中路 173 号 五四北泰禾', 119.326000, 26.104000, 0 UNION ALL
+    SELECT '陈静',   '13900000005', '福州市马尾区江滨东大道 111 号 名城中心', 119.455000, 26.027000, 0
+) t
+WHERE NOT EXISTS (
+    SELECT 1 FROM address_book ab WHERE ab.user_id = @s1 AND ab.detail_address = t.a
+);
+
+-- ------------------------------------------------------------
+-- 4. 订单演示数据
+--    覆盖待接单（已付/未付）、已接单、配送中、已签收、已取消、已关闭
+--    order_no 以 DM 开头，便于与真实下单区分
+-- ------------------------------------------------------------
+SET @s3 = (SELECT id FROM user WHERE phone = '13900000004');
+SET @r1 = (SELECT id FROM user WHERE phone = '13900000002');
+SET @r2 = (SELECT id FROM user WHERE phone = '13900000006');
+
+INSERT IGNORE INTO delivery_order
+(order_no, sender_id, rider_id, pickup_contact_name, pickup_contact_phone, pickup_address, pickup_longitude, pickup_latitude,
+ delivery_contact_name, delivery_contact_phone, delivery_address, delivery_longitude, delivery_latitude,
+ item_type, item_weight, item_remark, item_photo, distance, base_fee, distance_fee, weight_fee, night_fee, total_fee,
+ pay_status, pay_time, refund_amount, status, sign_code, cancel_reason, accept_time, pickup_time, sign_time, finish_time, create_time)
+VALUES
+-- 待接单·未支付（可演示支付）
+('DM2026000001', @s1, NULL, '王小明', '13900000001', '福州市鼓楼区五四路 128 号 三盛国际中心', 119.302000, 26.082000,
+ '林小雨', '13800000011', '福州市台江区江滨西大道 366 号 融侨中心', 119.314000, 26.058000,
+ '文件票据', 2.00, '合同原件，请勿折叠', '', 4.20, 6.00, 2.40, 0.00, 0.00, 8.40,
+ 'UNPAID', NULL, 0.00, 'WAITING_ACCEPT', '3186', '', NULL, NULL, NULL, NULL, DATE_SUB(NOW(), INTERVAL 10 MINUTE)),
+-- 待接单·已支付（可演示抢单）
+('DM2026000002', @s1, NULL, '王小明', '13900000001', '福州市鼓楼区东街口 大洋百货 5 楼', 119.296000, 26.081000,
+ '陈静', '13900000005', '福州市仓山区金山大道 619 号 万象城', 119.268000, 26.041000,
+ '数码产品', 3.00, '笔记本电脑，需轻放', '', 6.50, 6.00, 7.00, 0.00, 0.00, 13.00,
+ 'PAID', DATE_SUB(NOW(), INTERVAL 24 MINUTE), 0.00, 'WAITING_ACCEPT', '7402', '', NULL, NULL, NULL, NULL, DATE_SUB(NOW(), INTERVAL 25 MINUTE)),
+-- 已接单（待取件）
+('DM2026000003', @s1, @r1, '王小明', '13900000001', '福州市晋安区东二环泰禾广场 3 号楼', 119.334000, 26.086000,
+ '林小雨', '13800000011', '福州市台江区五一中路 158 号 大利嘉城', 119.306000, 26.067000,
+ '食品生鲜', 1.50, '生鲜需保温', '', 2.80, 6.00, 0.00, 0.00, 0.00, 6.00,
+ 'PAID', DATE_SUB(NOW(), INTERVAL 41 MINUTE), 0.00, 'ACCEPTED', '5629', '',
+ DATE_SUB(NOW(), INTERVAL 30 MINUTE), NULL, NULL, NULL, DATE_SUB(NOW(), INTERVAL 42 MINUTE)),
+-- 配送中（已取件）
+('DM2026000004', @s1, @r1, '王小明', '13900000001', '福州市鼓楼区软件大道 89 号 福州软件园 A 区', 119.281000, 26.096000,
+ '陈静', '13900000005', '福州市仓山区上三路 8 号 福建师范大学', 119.301000, 26.032000,
+ '衣物鞋包', 6.00, '两件冬装', '', 7.20, 6.00, 8.40, 1.00, 0.00, 15.40,
+ 'PAID', DATE_SUB(NOW(), INTERVAL 121 MINUTE), 0.00, 'DELIVERING', '2047', '',
+ DATE_SUB(NOW(), INTERVAL 115 MINUTE), DATE_SUB(NOW(), INTERVAL 90 MINUTE), NULL, NULL, DATE_SUB(NOW(), INTERVAL 122 MINUTE)),
+-- 已签收（今天，张伟）
+('DM2026000005', @s1, @r1, '王小明', '13900000001', '福州市台江区江滨西大道 366 号 融侨中心', 119.314000, 26.058000,
+ '林小雨', '13800000011', '福州市晋安区福新中路 173 号 五四北泰禾', 119.326000, 26.104000,
+ '鲜花蛋糕', 2.00, '生日蛋糕，勿倒置', '', 3.40, 6.00, 0.80, 0.00, 0.00, 6.80,
+ 'PAID', DATE_SUB(NOW(), INTERVAL 181 MINUTE), 0.00, 'SIGNED', '8813', '',
+ DATE_SUB(NOW(), INTERVAL 176 MINUTE), DATE_SUB(NOW(), INTERVAL 170 MINUTE), DATE_SUB(NOW(), INTERVAL 145 MINUTE), DATE_SUB(NOW(), INTERVAL 145 MINUTE), DATE_SUB(NOW(), INTERVAL 182 MINUTE)),
+-- 已签收（今天，李强）
+('DM2026000006', @s1, @r2, '王小明', '13900000001', '福州市仓山区金山大道 619 号 万象城', 119.268000, 26.041000,
+ '陈静', '13900000005', '福州市鼓楼区五四路 128 号 三盛国际中心', 119.302000, 26.082000,
+ '文件票据', 8.00, '标书一箱', '', 9.50, 6.00, 13.00, 3.00, 0.00, 22.00,
+ 'PAID', DATE_SUB(NOW(), INTERVAL 301 MINUTE), 0.00, 'SIGNED', '6674', '',
+ DATE_SUB(NOW(), INTERVAL 295 MINUTE), DATE_SUB(NOW(), INTERVAL 288 MINUTE), DATE_SUB(NOW(), INTERVAL 265 MINUTE), DATE_SUB(NOW(), INTERVAL 265 MINUTE), DATE_SUB(NOW(), INTERVAL 302 MINUTE)),
+-- 已签收（今天，商户单）
+('DM2026000007', @s3, @r2, '鲜果铺（商户）', '13900000004', '福州市仓山区金山大道 619 号 万象城 1 层', 119.268000, 26.041000,
+ '王小明', '13900000001', '福州市鼓楼区东街口 大洋百货 5 楼', 119.296000, 26.081000,
+ '食品生鲜', 3.00, '水果礼盒，需冷链', '', 12.00, 6.00, 18.00, 0.00, 0.00, 24.00,
+ 'PAID', DATE_SUB(NOW(), INTERVAL 361 MINUTE), 0.00, 'SIGNED', '4471', '',
+ DATE_SUB(NOW(), INTERVAL 356 MINUTE), DATE_SUB(NOW(), INTERVAL 350 MINUTE), DATE_SUB(NOW(), INTERVAL 330 MINUTE), DATE_SUB(NOW(), INTERVAL 330 MINUTE), DATE_SUB(NOW(), INTERVAL 362 MINUTE)),
+-- 已取消（寄件人取消，未支付）
+('DM2026000008', @s1, NULL, '王小明', '13900000001', '福州市晋安区东二环泰禾广场 3 号楼', 119.334000, 26.086000,
+ '林小雨', '13800000011', '福州市台江区江滨西大道 366 号 融侨中心', 119.314000, 26.058000,
+ '其他', 1.00, '临时不需要了', '', 5.10, 6.00, 4.20, 0.00, 0.00, 10.20,
+ 'UNPAID', NULL, 0.00, 'CANCELLED', '1925', '临时不需要了', NULL, NULL, NULL, DATE_SUB(NOW(), INTERVAL 1440 MINUTE), DATE_SUB(NOW(), INTERVAL 1500 MINUTE)),
+-- 已关闭（超时无人接单）
+('DM2026000009', @s1, NULL, '王小明', '13900000001', '福州市鼓楼区软件大道 89 号 福州软件园 A 区', 119.281000, 26.096000,
+ '陈静', '13900000005', '福州市马尾区江滨东大道 111 号 名城中心', 119.455000, 26.027000,
+ '其他', 1.00, '雨伞一把', '', 4.60, 6.00, 3.20, 0.00, 0.00, 9.20,
+ 'PAID', DATE_SUB(NOW(), INTERVAL 1560 MINUTE), 0.00, 'CLOSED', '3097', '',
+ NULL, NULL, NULL, DATE_SUB(NOW(), INTERVAL 1530 MINUTE), DATE_SUB(NOW(), INTERVAL 1560 MINUTE)),
+-- 昨日已签收（张伟）
+('DM2026000010', @s1, @r1, '王小明', '13900000001', '福州市台江区五一中路 158 号 大利嘉城', 119.306000, 26.067000,
+ '林小雨', '13800000011', '福州市晋安区福新中路 173 号 五四北泰禾', 119.326000, 26.104000,
+ '数码产品', 2.00, '手机配件', '', 5.60, 6.00, 5.20, 0.00, 0.00, 11.20,
+ 'PAID', DATE_SUB(NOW(), INTERVAL 1 DAY), 0.00, 'SIGNED', '5530', '',
+ DATE_SUB(NOW(), INTERVAL 1 DAY), DATE_SUB(NOW(), INTERVAL 1 DAY), DATE_SUB(NOW(), INTERVAL 1 DAY), DATE_SUB(NOW(), INTERVAL 1 DAY), DATE_SUB(NOW(), INTERVAL 1 DAY) - INTERVAL 10 MINUTE),
+-- 前日已签收（李强）
+('DM2026000011', @s3, @r2, '鲜果铺（商户）', '13900000004', '福州市仓山区金山大道 619 号 万象城 1 层', 119.268000, 26.041000,
+ '陈静', '13900000005', '福州市鼓楼区五四路 128 号 三盛国际中心', 119.302000, 26.082000,
+ '食品生鲜', 4.00, '两箱苹果', '', 5.60, 6.00, 5.20, 0.00, 0.00, 11.20,
+ 'PAID', DATE_SUB(NOW(), INTERVAL 2 DAY), 0.00, 'SIGNED', '2218', '',
+ DATE_SUB(NOW(), INTERVAL 2 DAY), DATE_SUB(NOW(), INTERVAL 2 DAY), DATE_SUB(NOW(), INTERVAL 2 DAY), DATE_SUB(NOW(), INTERVAL 2 DAY), DATE_SUB(NOW(), INTERVAL 2 DAY) - INTERVAL 15 MINUTE),
+-- 已取消（已支付并记录应退金额）
+('DM2026000012', @s1, NULL, '王小明', '13900000001', '福州市鼓楼区东街口 大洋百货 5 楼', 119.296000, 26.081000,
+ '林小雨', '13800000011', '福州市仓山区上三路 8 号 福建师范大学', 119.301000, 26.032000,
+ '其他', 2.00, '寄错地址', '', 6.00, 6.00, 6.00, 0.00, 0.00, 12.00,
+ 'PAID', DATE_SUB(NOW(), INTERVAL 3 DAY), 12.00, 'CANCELLED', '7734', '寄错地址，重新下单',
+ NULL, NULL, NULL, DATE_SUB(NOW(), INTERVAL 3 DAY), DATE_SUB(NOW(), INTERVAL 3 DAY) - INTERVAL 20 MINUTE),
+-- 夜间单（已签收，含夜间费）
+('DM2026000013', @s1, @r2, '王小明', '13900000001', '福州市台江区江滨西大道 366 号 融侨中心', 119.314000, 26.058000,
+ '陈静', '13900000005', '福州市鼓楼区软件大道 89 号 福州软件园 A 区', 119.281000, 26.096000,
+ '文件票据', 2.00, '夜间加急', '', 5.00, 6.00, 4.00, 0.00, 3.00, 13.00,
+ 'PAID', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 4 DAY), '23:25:00'), 0.00, 'SIGNED', '9014', '',
+ TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 4 DAY), '23:30:00'),
+ TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 4 DAY), '23:40:00'),
+ TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 4 DAY), '23:58:00'),
+ TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 4 DAY), '23:58:00'),
+ TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 4 DAY), '23:20:00')),
+-- 待接单·已支付（商户单，可演示抢单）
+('DM2026000014', @s3, NULL, '鲜果铺（商户）', '13900000004', '福州市仓山区金山大道 619 号 万象城 1 层', 119.268000, 26.041000,
+ '王小明', '13900000001', '福州市晋安区东二环泰禾广场 3 号楼', 119.334000, 26.086000,
+ '食品生鲜', 2.50, '当日现切果盒', '', 10.20, 6.00, 14.40, 0.00, 0.00, 20.40,
+ 'PAID', DATE_SUB(NOW(), INTERVAL 16 MINUTE), 0.00, 'WAITING_ACCEPT', '6253', '', NULL, NULL, NULL, NULL, DATE_SUB(NOW(), INTERVAL 17 MINUTE));
+
+-- ------------------------------------------------------------
+-- 5. 骑手累计接单数（与已签收订单数对齐）
+-- ------------------------------------------------------------
+UPDATE rider_profile rp
+   SET rp.accept_count = (SELECT COUNT(*) FROM delivery_order o WHERE o.rider_id = rp.user_id AND o.status = 'SIGNED')
+ WHERE rp.user_id IN (@r1, @r2);
