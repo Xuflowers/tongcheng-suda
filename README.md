@@ -34,9 +34,29 @@ tongcheng-suda/
 ## 本地启动
 
 1. 执行建表脚本：`mysql -u root -p < backend/src/main/resources/db/schema.sql`
-2. 按本机 MySQL 账号修改 `backend/src/main/resources/application.yml` 中的 `username` / `password`
-3. 启动后端：`cd backend && mvn spring-boot:run`（需 JDK 21），健康检查：`http://localhost:8080/api/health`
-4. 启动前端：`cd frontend && npm install && npm run dev`，访问 `http://localhost:5173`
+2. 灌入演示数据：`mysql -u root -p < backend/src/main/resources/db/seed_data.sql`（幂等，可重复执行）
+3. 按本机 MySQL 账号修改 `backend/src/main/resources/application.yml` 中的 `username` / `password`
+4. 启动后端：`cd backend && mvn spring-boot:run`（需 JDK 21），健康检查：`http://localhost:8080/api/health`
+5. 启动前端：`cd frontend && npm install && npm run dev`，访问 `http://localhost:5173`
+
+> 若 MySQL 客户端提示找不到脚本文件，把 SQL 复制到纯英文路径再执行——部分版本对中文路径支持不佳。
+
+### 演示账号
+
+密码统一为 `123456`。
+
+| 手机号 | 昵称 | 角色 | 说明 |
+| --- | --- | --- | --- |
+| 13900000001 | 王小明 | 寄件人 | 带 10 条常用地址与多状态订单 |
+| 13900000004 | 鲜果铺（商户） | 寄件人 | 商户类型账号，用于演示商户发单 |
+| 13900000005 | 陈静 | 寄件人 | 普通寄件人 |
+| 13900000002 | 张伟 | 骑手 | 审核通过、接单开关已开 |
+| 13900000006 | 李强 | 骑手 | 审核通过、接单开关已开 |
+| 13900000007 | 王芳 | 骑手 | **待审核**，用于演示管理端审核 |
+| 13900000003 | 李四 | 骑手 | **已驳回**，用于演示驳回后无法抢单 |
+| 13900000000 | 平台管理员 | 管理员 | 审核 / 计价 / 订单监控 / 统计 |
+
+演示订单以 `DM` 开头，覆盖待接单（已付 / 未付）、已接单、配送中、已签收、已取消、已关闭六种状态，可直接用于统计与报表演示。
 
 ## 当前进度
 
