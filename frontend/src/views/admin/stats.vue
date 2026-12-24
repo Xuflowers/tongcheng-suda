@@ -51,7 +51,7 @@
     </el-row>
 
     <el-card class="table-card">
-      <h3>骑手接单排行榜（按当日已签收单量，前 10 名）</h3>
+      <h3>骑手排行榜（按当日已签收单量，前 10 名）</h3>
       <el-table v-loading="loading" :data="overview.riderRanking || []" border>
         <el-table-column label="名次" width="80">
           <template #default="{ $index }">{{ $index + 1 }}</template>

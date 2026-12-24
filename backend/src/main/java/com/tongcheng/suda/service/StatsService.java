@@ -34,16 +34,13 @@ public class StatsService {
 
         long orderCount = statsMapper.countOrders(startTime, endTime);
         long signedCount = statsMapper.countSignedOrders(startTime, endTime);
-        BigDecimal signedFeeTotal = statsMapper.sumSignedFee(startTime, endTime);
 
         StatsOverview overview = new StatsOverview();
         overview.setDate(day);
         overview.setOrderCount(orderCount);
         overview.setSignedCount(signedCount);
         overview.setCompletionRate(completionRate(signedCount, orderCount));
-        overview.setSignedFeeTotal(signedFeeTotal == null
-                ? BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)
-                : signedFeeTotal);
+        overview.setSignedFeeTotal(statsMapper.sumSignedFee(startTime, endTime));
         overview.setRiderRanking(statsMapper.selectRiderRanking(startTime, endTime, RANKING_LIMIT));
         return overview;
     }

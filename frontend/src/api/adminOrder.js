@@ -1,14 +1,9 @@
-import request from '@/api/request'
-
-// 登录态尚未接入，暂以本地保存的账号 ID 作为管理员身份
-function adminHeader() {
-  return { 'X-User-Id': localStorage.getItem('userId') || '' }
-}
+import request, { currentUserHeader } from '@/api/request'
 
 export function fetchAdminOrders(params) {
-  return request.get('/admin/orders', { params, headers: adminHeader() })
+  return request.get('/admin/orders', { params, headers: currentUserHeader() })
 }
 
 export function fetchAdminOrderDetail(id) {
-  return request.get(`/admin/orders/${id}`, { headers: adminHeader() })
+  return request.get(`/admin/orders/${id}`, { headers: currentUserHeader() })
 }

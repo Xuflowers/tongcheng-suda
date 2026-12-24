@@ -8,6 +8,12 @@
           AND create_time &lt; #{endTime}
     </sql>
 
+    <sql id="signedTimeRange">
+        WHERE status = 'SIGNED'
+          AND create_time &gt;= #{startTime}
+          AND create_time &lt; #{endTime}
+    </sql>
+
     <select id="countOrders" resultType="long">
         SELECT COUNT(*)
         FROM delivery_order
@@ -17,17 +23,16 @@
     <select id="countSignedOrders" resultType="long">
         SELECT COUNT(*)
         FROM delivery_order
-        <include refid="createTimeRange"/>
-          AND status = 'SIGNED'
+        <include refid="signedTimeRange"/>
     </select>
 
     <select id="sumSignedFee" resultType="java.math.BigDecimal">
         SELECT COALESCE(SUM(total_fee), 0)
         FROM delivery_order
-        <include refid="createTimeRange"/>
-          AND status = 'SIGNED'
+        <include refid="signedTimeRange"/>
     </select>
 
+    <!-- 排行榜带表别名与分组，条件无法复用上面的片段，单独书写 -->
     <select id="selectRiderRanking" resultType="com.tongcheng.suda.dto.RiderRankItem">
         SELECT o.rider_id, rp.real_name AS rider_name,
                COUNT(*) AS order_count, COALESCE(SUM(o.total_fee), 0) AS fee_total
