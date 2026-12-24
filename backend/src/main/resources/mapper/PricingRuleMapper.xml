@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tongcheng.suda.mapper.PricingRuleMapper">
+
+    <resultMap id="pricingRuleResultMap" type="com.tongcheng.suda.entity.PricingRule">
+        <id property="id" column="id"/>
+        <result property="baseFee" column="base_fee"/>
+        <result property="baseDistance" column="base_distance"/>
+        <result property="perKmFee" column="per_km_fee"/>
+        <result property="freeWeight" column="free_weight"/>
+        <result property="perKgFee" column="per_kg_fee"/>
+        <result property="nightStart" column="night_start"/>
+        <result property="nightEnd" column="night_end"/>
+        <result property="nightFee" column="night_fee"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="baseColumns">
+        id, base_fee, base_distance, per_km_fee, free_weight, per_kg_fee,
+        night_start, night_end, night_fee, update_time
+    </sql>
+
+    <select id="selectById" resultMap="pricingRuleResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM pricing_rule
+        WHERE id = #{id}
+    </select>
+
+    <update id="update">
+        UPDATE pricing_rule
+        SET base_fee      = #{baseFee},
+            base_distance = #{baseDistance},
+            per_km_fee    = #{perKmFee},
+            free_weight   = #{freeWeight},
+            per_kg_fee    = #{perKgFee},
+            night_start   = #{nightStart},
+            night_end     = #{nightEnd},
+            night_fee     = #{nightFee}
+        WHERE id = #{id}
+    </update>
+</mapper>
