@@ -40,6 +40,22 @@
 
 ---
 
+## 第 3 轮：SPEC 与流程补齐（PR #16）
+
+**做了什么**：新建 [SPEC.md](./SPEC.md)（12 功能验收标准 + 32 接口契约）、新建本文、补建 13 张 issue（#3~#15）并指派到人，README 增加协作流程。
+
+**犯的错**
+
+| 现象 | 根因 | 改法 |
+| --- | --- | --- |
+| 文档 PR #16 夹带了 26 个认证代码文件，PR #2 因此变成空差异并被关闭 | 切 `docs/spec-and-retro` 时人在 `feature/auth` 分支上，基线错误，把未合入的功能提交也带走了 | **切分支前必须显式回到 main 并 pull**：`git checkout main && git pull && git checkout -b <type>/<slug>`，切完用 `git log --oneline main..HEAD` 确认只含本次提交 |
+
+**教训**：PR 标题写的范围和实际 diff 必须一致。合入前检查 `gh pr view --json changedFiles` 与文件清单，发现夹带立即改基线重开，而不是合并后再补救。
+
+**下轮动作**：每个 PR 合入前执行一次“范围自检”：分支起点是否为 main、diff 文件是否都属于本票、PR 描述是否 `Closes #<n>`。
+
+---
+
 ## 流程检查表（每个 PR 自检）
 
 - [ ] 有对应 issue，PR 描述含 `Closes #<n>`
