@@ -36,4 +36,51 @@
         VALUES (#{userId}, #{realName}, #{idCard}, #{healthCertNo},
                 #{auditStatus}, #{acceptEnabled}, #{acceptCount}, #{violationCount})
     </insert>
+
+    <sql id="auditWhere">
+        <where>
+            <if test="query.auditStatus != null and query.auditStatus != ''">
+                AND rp.audit_status = #{query.auditStatus}
+            </if>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND (u.phone LIKE CONCAT('%', #{query.keyword}, '%')
+                     OR rp.real_name LIKE CONCAT('%', #{query.keyword}, '%'))
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectAuditPage" resultType="com.tongcheng.suda.vo.RiderAuditVO">
+        SELECT rp.user_id       AS userId,
+               u.phone          AS phone,
+               u.nickname       AS nickname,
+               rp.real_name     AS realName,
+               rp.id_card       AS idCard,
+               rp.health_cert_no AS healthCertNo,
+               rp.audit_status  AS auditStatus,
+               rp.audit_remark  AS auditRemark,
+               rp.accept_enabled AS acceptEnabled,
+               rp.accept_count  AS acceptCount,
+               rp.violation_count AS violationCount,
+               rp.create_time   AS createTime
+        FROM rider_profile rp
+        JOIN user u ON u.id = rp.user_id
+        <include refid="auditWhere"/>
+        ORDER BY FIELD(rp.audit_status, 'PENDING', 'APPROVED', 'REJECTED'), rp.id DESC
+        LIMIT #{query.offset}, #{query.limit}
+    </select>
+
+    <select id="countAudit" resultType="long">
+        SELECT COUNT(*)
+        FROM rider_profile rp
+        JOIN user u ON u.id = rp.user_id
+        <include refid="auditWhere"/>
+    </select>
+
+    <update id="updateAudit">
+        UPDATE rider_profile
+        SET audit_status   = #{auditStatus},
+            audit_remark   = #{auditRemark},
+            accept_enabled = #{acceptEnabled}
+        WHERE user_id = #{userId}
+    </update>
 </mapper>
