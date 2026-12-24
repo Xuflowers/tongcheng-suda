@@ -56,6 +56,12 @@ const routes = [
     component: () => import('@/views/admin/orders.vue'),
     meta: { title: '订单监控', role: 'ADMIN' }
   },
+  {
+    path: '/admin/stats',
+    name: 'AdminStats',
+    component: () => import('@/views/admin/stats.vue'),
+    meta: { title: '统计报表', role: 'ADMIN' }
+  },
   { path: '/', redirect: '/login' },
   { path: '/:pathMatch(.*)*', redirect: '/login' }
 ]

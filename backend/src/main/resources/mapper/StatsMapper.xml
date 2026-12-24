@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tongcheng.suda.mapper.StatsMapper">
+
+    <sql id="createTimeRange">
+        WHERE create_time &gt;= #{startTime}
+          AND create_time &lt; #{endTime}
+    </sql>
+
+    <select id="countOrders" resultType="long">
+        SELECT COUNT(*)
+        FROM delivery_order
+        <include refid="createTimeRange"/>
+    </select>
+
+    <select id="countSignedOrders" resultType="long">
+        SELECT COUNT(*)
+        FROM delivery_order
+        <include refid="createTimeRange"/>
+          AND status = 'SIGNED'
+    </select>
+
+    <select id="sumSignedFee" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(total_fee), 0)
+        FROM delivery_order
+        <include refid="createTimeRange"/>
+          AND status = 'SIGNED'
+    </select>
+
+    <select id="selectRiderRanking" resultType="com.tongcheng.suda.dto.RiderRankItem">
+        SELECT o.rider_id, rp.real_name AS rider_name,
+               COUNT(*) AS order_count, COALESCE(SUM(o.total_fee), 0) AS fee_total
+        FROM delivery_order o
+        LEFT JOIN rider_profile rp ON rp.user_id = o.rider_id
+        WHERE o.status = 'SIGNED'
+          AND o.rider_id IS NOT NULL
+          AND o.create_time &gt;= #{startTime}
+          AND o.create_time &lt; #{endTime}
+        GROUP BY o.rider_id, rp.real_name
+        ORDER BY COUNT(*) DESC, fee_total DESC, o.rider_id ASC
+        LIMIT #{limit}
+    </select>
+</mapper>
