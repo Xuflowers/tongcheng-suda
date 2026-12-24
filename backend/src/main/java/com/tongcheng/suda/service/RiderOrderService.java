@@ -11,6 +11,7 @@ import com.tongcheng.suda.mapper.RiderProfileMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -25,10 +26,13 @@ public class RiderOrderService {
 
     private final DeliveryOrderMapper deliveryOrderMapper;
     private final RiderProfileMapper riderProfileMapper;
+    private final Clock clock;
 
-    public RiderOrderService(DeliveryOrderMapper deliveryOrderMapper, RiderProfileMapper riderProfileMapper) {
+    public RiderOrderService(DeliveryOrderMapper deliveryOrderMapper, RiderProfileMapper riderProfileMapper,
+                             Clock clock) {
         this.deliveryOrderMapper = deliveryOrderMapper;
         this.riderProfileMapper = riderProfileMapper;
+        this.clock = clock;
     }
 
     public PageResult<OrderSummary> pool(Long riderId, int page, int size, String sort) {
@@ -61,7 +65,7 @@ public class RiderOrderService {
             throw new BusinessException(409, "手慢了，订单已被接走");
         }
 
-        int affected = deliveryOrderMapper.acceptById(orderId, riderId, LocalDateTime.now());
+        int affected = deliveryOrderMapper.acceptById(orderId, riderId, LocalDateTime.now(clock));
         if (affected == 0) {
             throw new BusinessException(409, "手慢了，订单已被接走");
         }
@@ -110,7 +114,7 @@ public class RiderOrderService {
     @Transactional(rollbackFor = Exception.class)
     public OrderSummary pickUp(Long orderId, Long riderId) {
         requireOwnedOrder(orderId, riderId, "ACCEPTED", "订单当前不可取件");
-        int affected = deliveryOrderMapper.pickupById(orderId, riderId, LocalDateTime.now());
+        int affected = deliveryOrderMapper.pickupById(orderId, riderId, LocalDateTime.now(clock));
         if (affected == 0) {
             throw new BusinessException(409, "订单状态已变化，请刷新后重试");
         }
@@ -123,7 +127,7 @@ public class RiderOrderService {
         if (!order.getSignCode().equals(signCode)) {
             throw new BusinessException(400, "签收码不正确");
         }
-        int affected = deliveryOrderMapper.signById(orderId, riderId, signCode, LocalDateTime.now());
+        int affected = deliveryOrderMapper.signById(orderId, riderId, signCode, LocalDateTime.now(clock));
         if (affected == 0) {
             throw new BusinessException(409, "订单状态已变化，请刷新后重试");
         }

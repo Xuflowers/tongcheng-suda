@@ -21,8 +21,6 @@ import java.time.LocalDate;
 @Service
 public class RiderProfileService {
 
-    private static final String AUDIT_APPROVED = "APPROVED";
-
     private final RiderProfileMapper riderProfileMapper;
     private final DeliveryOrderMapper deliveryOrderMapper;
     private final Clock clock;
@@ -64,10 +62,7 @@ public class RiderProfileService {
 
     @Transactional(rollbackFor = Exception.class)
     public RiderProfileView switchAccept(Long riderId, Integer enabled) {
-        RiderProfile profile = requireProfile(riderId);
-        if (Integer.valueOf(1).equals(enabled) && !AUDIT_APPROVED.equals(profile.getAuditStatus())) {
-            throw new BusinessException(403, "骑手资质未通过审核，不能开启接单");
-        }
+        requireProfile(riderId);
         riderProfileMapper.updateAcceptEnabled(riderId, enabled);
         return profile(riderId);
     }

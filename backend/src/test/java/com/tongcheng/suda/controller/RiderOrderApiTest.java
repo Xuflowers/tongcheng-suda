@@ -255,10 +255,14 @@ class RiderOrderApiTest {
     }
 
     @Test
-    @DisplayName("待审核骑手不能操作接单开关")
-    void pendingRiderCannotSwitchAccept() throws Exception {
+    @DisplayName("接单开关与审核状态互不影响：待审核骑手也能开启开关，但仍不能抢单")
+    void pendingRiderCanSwitchAcceptButCannotGrab() throws Exception {
         mockMvc.perform(put("/rider/accept-switch").header("X-User-Id", "9002")
                         .contentType("application/json").content("{\"enabled\":1}"))
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.acceptEnabled").value(1));
+
+        mockMvc.perform(post("/rider/orders/9101/accept").header("X-User-Id", "9002"))
                 .andExpect(jsonPath("$.code").value(403));
     }
 
@@ -318,7 +322,7 @@ class RiderOrderApiTest {
     }
 
     @Test
-    @DisplayName("骑手首页数字卡片统计待取件、配送中与今日已完成")
+    @DisplayName("骑手首页数字卡片统计已接单、配送中与今日已签收")
     void riderOverviewCountsWorkload() throws Exception {
         mockMvc.perform(get("/rider/overview").header("X-User-Id", RIDER_ID))
                 .andExpect(status().isOk())

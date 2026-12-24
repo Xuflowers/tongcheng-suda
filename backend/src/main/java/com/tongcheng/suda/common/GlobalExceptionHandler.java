@@ -5,6 +5,7 @@ import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.stream.Collectors;
 
@@ -27,6 +28,13 @@ public class GlobalExceptionHandler {
                 .map(FieldError::getDefaultMessage)
                 .collect(Collectors.joining("；"));
         return Result.error(400, message);
+    }
+
+    /** 查询参数类型不合法（如骑手 ID 填了非数字）按参数错误返回，而不是系统异常 */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public Result<Void> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
+        log.warn("参数格式不正确：{}={}", e.getName(), e.getValue());
+        return Result.error(400, "参数格式不正确：" + e.getName());
     }
 
     @ExceptionHandler(Exception.class)

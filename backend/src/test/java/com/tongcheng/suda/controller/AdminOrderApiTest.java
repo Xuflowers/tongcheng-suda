@@ -133,6 +133,15 @@ class AdminOrderApiTest {
     }
 
     @Test
+    @DisplayName("骑手 ID 填了非数字时按参数错误返回 400，而不是系统异常")
+    void invalidRiderIdReturnsBadRequest() throws Exception {
+        mockMvc.perform(get("/admin/orders").param("riderId", "abc").header("X-User-Id", ADMIN_ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(400))
+                .andExpect(jsonPath("$.message").value("参数格式不正确：riderId"));
+    }
+
+    @Test
     @DisplayName("订单详情不存在时返回 404")
     void missingOrderDetailReturnsNotFound() throws Exception {
         mockMvc.perform(get("/admin/orders/999999").header("X-User-Id", ADMIN_ID))
