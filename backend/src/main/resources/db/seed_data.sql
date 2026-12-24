@@ -171,7 +171,18 @@ VALUES
  'PAID', DATE_SUB(NOW(), INTERVAL 16 MINUTE), 0.00, 'WAITING_ACCEPT', '6253', '', NULL, NULL, NULL, NULL, DATE_SUB(NOW(), INTERVAL 17 MINUTE));
 
 -- ------------------------------------------------------------
--- 5. 骑手累计接单数（与已签收订单数对齐）
+-- 5. 支付流水（为演示订单中的已支付订单补齐，便于演示支付记录）
+--    走 INSERT IGNORE，order_id 上有唯一索引，重复执行不会重复插入
+-- ------------------------------------------------------------
+INSERT IGNORE INTO payment_record (pay_no, order_id, order_no, amount, pay_type, pay_time)
+SELECT CONCAT('PAY', REPLACE(o.order_no, 'DM', '2026')), o.id, o.order_no, o.total_fee, 'MOCK',
+       COALESCE(o.pay_time, o.create_time)
+  FROM delivery_order o
+ WHERE o.pay_status = 'PAID'
+   AND NOT EXISTS (SELECT 1 FROM payment_record p WHERE p.order_id = o.id);
+
+-- ------------------------------------------------------------
+-- 6. 骑手累计接单数（与已签收订单数对齐）
 -- ------------------------------------------------------------
 UPDATE rider_profile rp
    SET rp.accept_count = (SELECT COUNT(*) FROM delivery_order o WHERE o.rider_id = rp.user_id AND o.status = 'SIGNED')
