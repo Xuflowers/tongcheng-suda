@@ -104,7 +104,8 @@ const routes = [
 
 const router = createRouter({
   history: createWebHistory(),
-  routes
+  routes,
+  scrollBehavior: () => ({ top: 0 })
 })
 
 // 登录与角色守卫：未登录回登录页，角色不匹配回自己的首页
