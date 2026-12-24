@@ -19,9 +19,9 @@
         </el-form-item>
       </el-form>
       <div class="footer-links">
-        <el-link type="primary" :underline="false">注册寄件账号</el-link>
+        <el-link type="primary" :underline="false" @click="router.push('/register')">注册寄件账号</el-link>
         <el-divider direction="vertical" />
-        <el-link type="primary" :underline="false">注册成为骑手</el-link>
+        <el-link type="primary" :underline="false" @click="router.push('/register')">注册成为骑手</el-link>
       </div>
     </el-card>
   </div>
@@ -32,7 +32,7 @@ import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Iphone, Lock } from '@element-plus/icons-vue'
-import request from '@/api/request'
+import { login } from '@/api/auth'
 import { useUserStore } from '@/store/user'
 
 const router = useRouter()
@@ -56,7 +56,7 @@ async function handleLogin() {
   await formRef.value.validate()
   loading.value = true
   try {
-    const res = await request.post('/auth/login', form)
+    const res = await login(form)
     userStore.setLogin(res.data)
     ElMessage.success('登录成功')
     router.push(homeOf[res.data.role] || '/sender')

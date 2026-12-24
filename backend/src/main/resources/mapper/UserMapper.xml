@@ -29,4 +29,10 @@
         FROM user
         WHERE phone = #{phone}
     </select>
+
+    <insert id="insert" parameterType="com.tongcheng.suda.entity.User"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO user (phone, password, nickname, role, status)
+        VALUES (#{phone}, #{password}, #{nickname}, #{role}, #{status})
+    </insert>
 </mapper>
