@@ -33,4 +33,24 @@ public final class UserContext {
     public static void clear() {
         HOLDER.remove();
     }
+
+    /**
+     * 取当前用户角色，未登录抛 401。
+     */
+    public static String requireRole() {
+        CurrentUser user = HOLDER.get();
+        if (user == null) {
+            throw new BusinessException(401, "未登录或登录已过期");
+        }
+        return user.getRole();
+    }
+
+    /**
+     * 校验当前用户是否为指定角色，否则抛 403。
+     */
+    public static void requireRole(String expectedRole, String message) {
+        if (!expectedRole.equals(requireRole())) {
+            throw new BusinessException(403, message);
+        }
+    }
 }
