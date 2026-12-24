@@ -1,5 +1,6 @@
 package com.tongcheng.suda.service.impl;
 
+import com.tongcheng.suda.common.BusinessException;
 import com.tongcheng.suda.common.UserContext;
 import com.tongcheng.suda.dto.OrderCreateDTO;
 import com.tongcheng.suda.dto.OrderQuoteDTO;
@@ -8,10 +9,12 @@ import com.tongcheng.suda.entity.DeliveryOrder;
 import com.tongcheng.suda.mapper.DeliveryOrderMapper;
 import com.tongcheng.suda.service.OrderService;
 import com.tongcheng.suda.service.PricingService;
+import com.tongcheng.suda.vo.OrderCancelVO;
 import com.tongcheng.suda.vo.OrderCreateVO;
 import com.tongcheng.suda.vo.OrderQuoteVO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -29,7 +32,9 @@ public class OrderServiceImpl implements OrderService {
 
     private static final DateTimeFormatter ORDER_NO_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
     private static final String STATUS_WAITING_ACCEPT = "WAITING_ACCEPT";
+    private static final String STATUS_CANCELLED = "CANCELLED";
     private static final String PAY_UNPAID = "UNPAID";
+    private static final String PAY_PAID = "PAID";
 
     private final DeliveryOrderMapper deliveryOrderMapper;
     private final PricingService pricingService;
@@ -102,12 +107,38 @@ public class OrderServiceImpl implements OrderService {
                 .build();
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public OrderCancelVO cancel(Long orderId, String cancelReason) {
+        DeliveryOrder order = deliveryOrderMapper.selectById(orderId);
+        if (order == null) {
+            throw new BusinessException(404, "订单不存在");
+        }
+        if (!order.getSenderId().equals(UserContext.requireUserId())) {
+            throw new BusinessException(403, "只能取消自己的订单");
+        }
+        if (!STATUS_WAITING_ACCEPT.equals(order.getStatus())) {
+            throw new BusinessException(409, "仅待接单状态的订单可以取消");
+        }
+        // 已支付的订单只记录应退金额，不发起真实退款（ADR 0005）
+        BigDecimal refund = PAY_PAID.equals(order.getPayStatus()) ? order.getTotalFee() : BigDecimal.ZERO;
+        String reason = StringUtils.hasText(cancelReason) ? cancelReason.trim() : "寄件人主动取消";
+        int updated = deliveryOrderMapper.markCancelled(orderId, refund, reason, LocalDateTime.now());
+        if (updated == 0) {
+            throw new BusinessException(409, "订单状态已变化，请刷新后重试");
+        }
+        return OrderCancelVO.builder()
+                .orderId(orderId)
+                .status(STATUS_CANCELLED)
+                .refundAmount(refund)
+                .build();
+    }
+
     /**
      * TODO(#12)：计价服务实现合并后，本方法无需改动，仅确认 PricingService 已由 #12 提供。
      * 当前若仍走占位实现，会抛出 503「计价服务尚未实现」。
      */
-    private PricingResult calculateFee(OrderQuoteDTO dto) {
-        return pricingService.calculate(
+    private PricingResult calculateFee(OrderQuoteDTO dto) {        return pricingService.calculate(
                 dto.getPickupLongitude(), dto.getPickupLatitude(),
                 dto.getDeliveryLongitude(), dto.getDeliveryLatitude(),
                 dto.getItemWeight(), LocalDateTime.now());

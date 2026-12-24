@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tongcheng.suda.mapper.PaymentRecordMapper">
+
+    <resultMap id="paymentResultMap" type="com.tongcheng.suda.entity.PaymentRecord">
+        <id property="id" column="id"/>
+        <result property="payNo" column="pay_no"/>
+        <result property="orderId" column="order_id"/>
+        <result property="orderNo" column="order_no"/>
+        <result property="amount" column="amount"/>
+        <result property="payType" column="pay_type"/>
+        <result property="payTime" column="pay_time"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.tongcheng.suda.entity.PaymentRecord"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO payment_record (pay_no, order_id, order_no, amount, pay_type, pay_time)
+        VALUES (#{payNo}, #{orderId}, #{orderNo}, #{amount}, #{payType}, #{payTime})
+    </insert>
+
+    <select id="selectByOrderId" resultMap="paymentResultMap">
+        SELECT id, pay_no, order_id, order_no, amount, pay_type, pay_time
+        FROM payment_record
+        WHERE order_id = #{orderId}
+    </select>
+</mapper>
