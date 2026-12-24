@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tongcheng.suda.mapper.DeliveryOrderMapper">
+
+    <resultMap id="orderResultMap" type="com.tongcheng.suda.entity.DeliveryOrder">
+        <id property="id" column="id"/>
+        <result property="orderNo" column="order_no"/>
+        <result property="senderId" column="sender_id"/>
+        <result property="riderId" column="rider_id"/>
+        <result property="pickupContactName" column="pickup_contact_name"/>
+        <result property="pickupContactPhone" column="pickup_contact_phone"/>
+        <result property="pickupAddress" column="pickup_address"/>
+        <result property="pickupLongitude" column="pickup_longitude"/>
+        <result property="pickupLatitude" column="pickup_latitude"/>
+        <result property="deliveryContactName" column="delivery_contact_name"/>
+        <result property="deliveryContactPhone" column="delivery_contact_phone"/>
+        <result property="deliveryAddress" column="delivery_address"/>
+        <result property="deliveryLongitude" column="delivery_longitude"/>
+        <result property="deliveryLatitude" column="delivery_latitude"/>
+        <result property="itemType" column="item_type"/>
+        <result property="itemWeight" column="item_weight"/>
+        <result property="itemRemark" column="item_remark"/>
+        <result property="itemPhoto" column="item_photo"/>
+        <result property="distance" column="distance"/>
+        <result property="baseFee" column="base_fee"/>
+        <result property="distanceFee" column="distance_fee"/>
+        <result property="weightFee" column="weight_fee"/>
+        <result property="nightFee" column="night_fee"/>
+        <result property="totalFee" column="total_fee"/>
+        <result property="payStatus" column="pay_status"/>
+        <result property="payTime" column="pay_time"/>
+        <result property="refundAmount" column="refund_amount"/>
+        <result property="status" column="status"/>
+        <result property="signCode" column="sign_code"/>
+        <result property="cancelReason" column="cancel_reason"/>
+        <result property="acceptTime" column="accept_time"/>
+        <result property="pickupTime" column="pickup_time"/>
+        <result property="signTime" column="sign_time"/>
+        <result property="finishTime" column="finish_time"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="baseColumns">
+        id, order_no, sender_id, rider_id,
+        pickup_contact_name, pickup_contact_phone, pickup_address, pickup_longitude, pickup_latitude,
+        delivery_contact_name, delivery_contact_phone, delivery_address, delivery_longitude, delivery_latitude,
+        item_type, item_weight, item_remark, item_photo,
+        distance, base_fee, distance_fee, weight_fee, night_fee, total_fee,
+        pay_status, pay_time, refund_amount,
+        status, sign_code, cancel_reason,
+        accept_time, pickup_time, sign_time, finish_time, create_time, update_time
+    </sql>
+
+    <insert id="insert" parameterType="com.tongcheng.suda.entity.DeliveryOrder"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO delivery_order (
+            order_no, sender_id, rider_id,
+            pickup_contact_name, pickup_contact_phone, pickup_address, pickup_longitude, pickup_latitude,
+            delivery_contact_name, delivery_contact_phone, delivery_address, delivery_longitude, delivery_latitude,
+            item_type, item_weight, item_remark, item_photo,
+            distance, base_fee, distance_fee, weight_fee, night_fee, total_fee,
+            pay_status, refund_amount, status, sign_code, cancel_reason
+        ) VALUES (
+            #{orderNo}, #{senderId}, #{riderId},
+            #{pickupContactName}, #{pickupContactPhone}, #{pickupAddress}, #{pickupLongitude}, #{pickupLatitude},
+            #{deliveryContactName}, #{deliveryContactPhone}, #{deliveryAddress}, #{deliveryLongitude}, #{deliveryLatitude},
+            #{itemType}, #{itemWeight}, #{itemRemark}, #{itemPhoto},
+            #{distance}, #{baseFee}, #{distanceFee}, #{weightFee}, #{nightFee}, #{totalFee},
+            #{payStatus}, #{refundAmount}, #{status}, #{signCode}, #{cancelReason}
+        )
+    </insert>
+
+    <select id="selectById" resultMap="orderResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM delivery_order
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByOrderNo" resultMap="orderResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM delivery_order
+        WHERE order_no = #{orderNo}
+    </select>
+
+    <select id="countByOrderNo" resultType="int">
+        SELECT COUNT(*) FROM delivery_order WHERE order_no = #{orderNo}
+    </select>
+</mapper>

@@ -1,0 +1,144 @@
+package com.tongcheng.suda.service.impl;
+
+import com.tongcheng.suda.common.UserContext;
+import com.tongcheng.suda.dto.OrderCreateDTO;
+import com.tongcheng.suda.dto.OrderQuoteDTO;
+import com.tongcheng.suda.dto.PricingResult;
+import com.tongcheng.suda.entity.DeliveryOrder;
+import com.tongcheng.suda.mapper.DeliveryOrderMapper;
+import com.tongcheng.suda.service.OrderService;
+import com.tongcheng.suda.service.PricingService;
+import com.tongcheng.suda.vo.OrderCreateVO;
+import com.tongcheng.suda.vo.OrderQuoteVO;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.concurrent.ThreadLocalRandom;
+
+/**
+ * 下单业务实现（骨架）。
+ *
+ * <p>计价逻辑由 #12（F10）实现，本类只负责调用与落库；
+ * 在 #12 合并前，容器中使用 PricingFallbackConfig 的占位实现，调用会返回 503。
+ */
+@Service
+public class OrderServiceImpl implements OrderService {
+
+    private static final DateTimeFormatter ORDER_NO_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+    private static final String STATUS_WAITING_ACCEPT = "WAITING_ACCEPT";
+    private static final String PAY_UNPAID = "UNPAID";
+
+    private final DeliveryOrderMapper deliveryOrderMapper;
+    private final PricingService pricingService;
+
+    public OrderServiceImpl(DeliveryOrderMapper deliveryOrderMapper, PricingService pricingService) {
+        this.deliveryOrderMapper = deliveryOrderMapper;
+        this.pricingService = pricingService;
+    }
+
+    @Override
+    public OrderQuoteVO quote(OrderQuoteDTO dto) {
+        PricingResult result = calculateFee(dto);
+        return OrderQuoteVO.builder()
+                .distance(result.getDistance())
+                .baseFee(result.getBaseFee())
+                .distanceFee(result.getDistanceFee())
+                .weightFee(result.getWeightFee())
+                .nightFee(result.getNightFee())
+                .totalFee(result.getTotalFee())
+                .build();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public OrderCreateVO create(OrderCreateDTO dto) {
+        Long senderId = UserContext.requireUserId();
+        LocalDateTime now = LocalDateTime.now();
+
+        // 计价：与试算共用同一入口，保证试算金额与落库金额一致
+        PricingResult pricing = calculateFee(buildQuote(dto));
+
+        DeliveryOrder order = new DeliveryOrder();
+        order.setOrderNo(generateOrderNo());
+        order.setSenderId(senderId);
+        order.setPickupContactName(dto.getPickupContactName());
+        order.setPickupContactPhone(dto.getPickupContactPhone());
+        order.setPickupAddress(dto.getPickupAddress());
+        order.setPickupLongitude(dto.getPickupLongitude());
+        order.setPickupLatitude(dto.getPickupLatitude());
+        order.setDeliveryContactName(dto.getDeliveryContactName());
+        order.setDeliveryContactPhone(dto.getDeliveryContactPhone());
+        order.setDeliveryAddress(dto.getDeliveryAddress());
+        order.setDeliveryLongitude(dto.getDeliveryLongitude());
+        order.setDeliveryLatitude(dto.getDeliveryLatitude());
+        order.setItemType(dto.getItemType());
+        order.setItemWeight(dto.getItemWeight());
+        order.setItemRemark(dto.getItemRemark() == null ? "" : dto.getItemRemark());
+        order.setItemPhoto(dto.getItemPhoto() == null ? "" : dto.getItemPhoto());
+        // 价格快照：四段金额与总额同时落库，规则后续调整不影响本单（ADR 0006）
+        order.setDistance(pricing.getDistance());
+        order.setBaseFee(pricing.getBaseFee());
+        order.setDistanceFee(pricing.getDistanceFee());
+        order.setWeightFee(pricing.getWeightFee());
+        order.setNightFee(pricing.getNightFee());
+        order.setTotalFee(pricing.getTotalFee());
+        order.setPayStatus(PAY_UNPAID);
+        order.setRefundAmount(BigDecimal.ZERO);
+        order.setStatus(STATUS_WAITING_ACCEPT);
+        order.setSignCode(generateSignCode());
+        order.setCancelReason("");
+        deliveryOrderMapper.insert(order);
+
+        return OrderCreateVO.builder()
+                .orderId(order.getId())
+                .orderNo(order.getOrderNo())
+                .totalFee(order.getTotalFee())
+                .signCode(order.getSignCode())
+                .payStatus(order.getPayStatus())
+                .status(order.getStatus())
+                .build();
+    }
+
+    /**
+     * TODO(#12)：计价服务实现合并后，本方法无需改动，仅确认 PricingService 已由 #12 提供。
+     * 当前若仍走占位实现，会抛出 503「计价服务尚未实现」。
+     */
+    private PricingResult calculateFee(OrderQuoteDTO dto) {
+        return pricingService.calculate(
+                dto.getPickupLongitude(), dto.getPickupLatitude(),
+                dto.getDeliveryLongitude(), dto.getDeliveryLatitude(),
+                dto.getItemWeight(), LocalDateTime.now());
+    }
+
+    private OrderQuoteDTO buildQuote(OrderCreateDTO dto) {
+        OrderQuoteDTO quote = new OrderQuoteDTO();
+        quote.setPickupLongitude(dto.getPickupLongitude());
+        quote.setPickupLatitude(dto.getPickupLatitude());
+        quote.setDeliveryLongitude(dto.getDeliveryLongitude());
+        quote.setDeliveryLatitude(dto.getDeliveryLatitude());
+        quote.setItemWeight(dto.getItemWeight());
+        return quote;
+    }
+
+    /**
+     * 订单号：14 位时间 + 6 位随机数，重复时重试一次（唯一索引兜底）。
+     */
+    private String generateOrderNo() {
+        for (int i = 0; i < 3; i++) {
+            String candidate = ORDER_NO_FORMATTER.format(LocalDateTime.now())
+                    + String.format("%06d", ThreadLocalRandom.current().nextInt(1_000_000));
+            if (deliveryOrderMapper.countByOrderNo(candidate) == 0) {
+                return candidate;
+            }
+        }
+        throw new IllegalStateException("订单号生成失败，请重试");
+    }
+
+    /** 4 位数字签收码 */
+    private String generateSignCode() {
+        return String.format("%04d", ThreadLocalRandom.current().nextInt(10_000));
+    }
+}
