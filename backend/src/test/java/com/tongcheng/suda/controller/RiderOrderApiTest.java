@@ -1,0 +1,96 @@
+package com.tongcheng.suda.controller;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * 骑手抢单的 HTTP seam 测试：抢单大厅只展示已支付待接单订单。
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Transactional
+@Sql(scripts = "/sql/rider-grab-seed.sql")
+class RiderOrderApiTest {
+
+    private static final String RIDER_ID = "9001";
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Test
+    @DisplayName("抢单大厅只显示已支付的待接单订单")
+    void poolOnlyShowsPaidWaitingOrders() throws Exception {
+        mockMvc.perform(get("/rider/orders/pool").header("X-User-Id", RIDER_ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.list[0].orderNo").value("TC9101"))
+                .andExpect(jsonPath("$.data.list[0].totalFee").value(6.00))
+                .andExpect(jsonPath("$.data.list[0].distance").value(1.45));
+    }
+
+    @Test
+    @DisplayName("审核通过且开关开启的骑手抢单成功，订单从大厅消失且接单数加一")
+    void approvedRiderCanGrabOrder() throws Exception {
+        mockMvc.perform(post("/rider/orders/9101/accept").header("X-User-Id", RIDER_ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.status").value("ACCEPTED"))
+                .andExpect(jsonPath("$.data.riderId").value(9001));
+
+        mockMvc.perform(get("/rider/orders/pool").header("X-User-Id", RIDER_ID))
+                .andExpect(jsonPath("$.data.total").value(0));
+
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT accept_count FROM rider_profile WHERE user_id = 9001", Integer.class));
+    }
+
+    @Test
+    @DisplayName("同一订单被抢走后，后到的骑手得到 409 与可读提示")
+    void grabbingTakenOrderReturnsConflict() throws Exception {
+        mockMvc.perform(post("/rider/orders/9101/accept").header("X-User-Id", RIDER_ID))
+                .andExpect(jsonPath("$.code").value(200));
+
+        mockMvc.perform(post("/rider/orders/9101/accept").header("X-User-Id", RIDER_ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(409))
+                .andExpect(jsonPath("$.message").value("手慢了，订单已被接走"));
+    }
+
+    @Test
+    @DisplayName("待审核骑手抢单被拒绝")
+    void pendingRiderCannotGrabOrder() throws Exception {
+        mockMvc.perform(post("/rider/orders/9101/accept").header("X-User-Id", "9002"))
+                .andExpect(jsonPath("$.code").value(403));
+    }
+
+    @Test
+    @DisplayName("接单开关关闭的骑手抢单被拒绝")
+    void riderWithAcceptSwitchOffCannotGrabOrder() throws Exception {
+        mockMvc.perform(post("/rider/orders/9101/accept").header("X-User-Id", "9004"))
+                .andExpect(jsonPath("$.code").value(403));
+    }
+
+    @Test
+    @DisplayName("未支付订单不可被抢")
+    void unpaidOrderCannotBeGrabbed() throws Exception {
+        mockMvc.perform(post("/rider/orders/9102/accept").header("X-User-Id", RIDER_ID))
+                .andExpect(jsonPath("$.code").value(409));
+    }
+}

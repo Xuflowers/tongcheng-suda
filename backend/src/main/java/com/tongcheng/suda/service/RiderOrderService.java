@@ -1,0 +1,60 @@
+package com.tongcheng.suda.service;
+
+import com.tongcheng.suda.common.BusinessException;
+import com.tongcheng.suda.dto.PageResult;
+import com.tongcheng.suda.entity.DeliveryOrder;
+import com.tongcheng.suda.entity.RiderProfile;
+import com.tongcheng.suda.mapper.DeliveryOrderMapper;
+import com.tongcheng.suda.mapper.RiderProfileMapper;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * 骑手侧订单：抢单大厅与抢单。订单状态流转一律走带前置状态条件的更新（见 ADR 0003）。
+ */
+@Service
+public class RiderOrderService {
+
+    private static final String AUDIT_APPROVED = "APPROVED";
+    private static final int PAGE_SIZE_LIMIT = 100;
+
+    private final DeliveryOrderMapper deliveryOrderMapper;
+    private final RiderProfileMapper riderProfileMapper;
+
+    public RiderOrderService(DeliveryOrderMapper deliveryOrderMapper, RiderProfileMapper riderProfileMapper) {
+        this.deliveryOrderMapper = deliveryOrderMapper;
+        this.riderProfileMapper = riderProfileMapper;
+    }
+
+    public PageResult<DeliveryOrder> pool(int page, int size, String sort) {
+        int safePage = Math.max(page, 1);
+        int safeSize = Math.min(Math.max(size, 1), PAGE_SIZE_LIMIT);
+        long total = deliveryOrderMapper.countPool();
+        List<DeliveryOrder> list = total == 0
+                ? List.of()
+                : deliveryOrderMapper.selectPool((safePage - 1) * safeSize, safeSize,
+                        "distance".equals(sort) ? "distance" : "createTime");
+        return PageResult.of(total, list);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public DeliveryOrder accept(Long orderId, Long riderId) {
+        RiderProfile profile = riderProfileMapper.selectByUserId(riderId);
+        if (profile == null || !AUDIT_APPROVED.equals(profile.getAuditStatus())) {
+            throw new BusinessException(403, "骑手资质未通过审核，暂时不能抢单");
+        }
+        if (!Integer.valueOf(1).equals(profile.getAcceptEnabled())) {
+            throw new BusinessException(403, "接单开关未开启，请先在个人中心开启");
+        }
+
+        int affected = deliveryOrderMapper.acceptById(orderId, riderId, LocalDateTime.now());
+        if (affected == 0) {
+            throw new BusinessException(409, "手慢了，订单已被接走");
+        }
+        riderProfileMapper.incrementAcceptCount(riderId);
+        return deliveryOrderMapper.selectById(orderId);
+    }
+}

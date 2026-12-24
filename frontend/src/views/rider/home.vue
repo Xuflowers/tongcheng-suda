@@ -7,8 +7,12 @@
       <h2>骑手工作台</h2>
       <el-alert type="success" :closable="false" title="脚手架已就绪，业务模块将在下一批实现" />
       <el-row :gutter="16" class="module-list">
-        <el-col :span="8" v-for="m in modules" :key="m">
-          <el-card shadow="hover" class="module-card">{{ m }}</el-card>
+        <el-col :span="8" v-for="m in modules" :key="m.name">
+          <el-card
+            shadow="hover"
+            :class="['module-card', { 'is-clickable': m.path }]"
+            @click="openModule(m)"
+          >{{ m.name }}</el-card>
         </el-col>
       </el-row>
     </el-card>
@@ -21,7 +25,18 @@ import { useUserStore } from '@/store/user'
 
 const router = useRouter()
 const userStore = useUserStore()
-const modules = ['抢单大厅', '我的配送', '取件 / 送达', '历史订单', '我的收入', '接单开关']
+const modules = [
+  { name: '抢单大厅', path: '/rider/pool' },
+  { name: '我的配送' },
+  { name: '取件 / 送达' },
+  { name: '历史订单' },
+  { name: '我的收入' },
+  { name: '接单开关' }
+]
+
+function openModule(m) {
+  if (m.path) router.push(m.path)
+}
 
 function logout() {
   userStore.logout()
@@ -33,4 +48,6 @@ function logout() {
 .placeholder-card { margin-top: 20px; }
 .module-list { margin-top: 20px; }
 .module-card { text-align: center; color: #606266; }
+.module-card.is-clickable { cursor: pointer; }
+.module-card.is-clickable:hover { color: #409eff; }
 </style>

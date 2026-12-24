@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tongcheng.suda.mapper.RiderProfileMapper">
+
+    <resultMap id="riderProfileResultMap" type="com.tongcheng.suda.entity.RiderProfile">
+        <id property="id" column="id"/>
+        <result property="userId" column="user_id"/>
+        <result property="realName" column="real_name"/>
+        <result property="idCard" column="id_card"/>
+        <result property="healthCertNo" column="health_cert_no"/>
+        <result property="auditStatus" column="audit_status"/>
+        <result property="auditRemark" column="audit_remark"/>
+        <result property="acceptEnabled" column="accept_enabled"/>
+        <result property="acceptCount" column="accept_count"/>
+        <result property="violationCount" column="violation_count"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <select id="selectByUserId" resultMap="riderProfileResultMap">
+        SELECT id, user_id, real_name, id_card, health_cert_no, audit_status, audit_remark,
+               accept_enabled, accept_count, violation_count, create_time, update_time
+        FROM rider_profile
+        WHERE user_id = #{userId}
+    </select>
+
+    <update id="incrementAcceptCount">
+        UPDATE rider_profile
+        SET accept_count = accept_count + 1
+        WHERE user_id = #{userId}
+    </update>
+</mapper>

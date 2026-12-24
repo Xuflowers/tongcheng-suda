@@ -1,0 +1,52 @@
+package com.tongcheng.suda.controller;
+
+import com.tongcheng.suda.common.BusinessException;
+import com.tongcheng.suda.common.Result;
+import com.tongcheng.suda.dto.PageResult;
+import com.tongcheng.suda.entity.DeliveryOrder;
+import com.tongcheng.suda.service.RiderOrderService;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 骑手侧订单接口：抢单大厅与抢单。
+ * 登录态尚未由账号模块提供，暂时以 X-User-Id 请求头标识当前骑手。
+ */
+@RestController
+@RequestMapping("/rider/orders")
+public class RiderOrderController {
+
+    private final RiderOrderService riderOrderService;
+
+    public RiderOrderController(RiderOrderService riderOrderService) {
+        this.riderOrderService = riderOrderService;
+    }
+
+    @GetMapping("/pool")
+    public Result<PageResult<DeliveryOrder>> pool(
+            @RequestHeader(value = "X-User-Id", required = false) Long userId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "createTime") String sort) {
+        requireLogin(userId);
+        return Result.success(riderOrderService.pool(page, size, sort));
+    }
+
+    @PostMapping("/{id}/accept")
+    public Result<DeliveryOrder> accept(@RequestHeader(value = "X-User-Id", required = false) Long userId,
+                                        @PathVariable("id") Long orderId) {
+        return Result.success(riderOrderService.accept(orderId, requireLogin(userId)));
+    }
+
+    private Long requireLogin(Long userId) {
+        if (userId == null) {
+            throw new BusinessException(401, "请先登录");
+        }
+        return userId;
+    }
+}
